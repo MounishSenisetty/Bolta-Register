@@ -11,6 +11,10 @@ export function addDays(iso: string, n: number): string {
   return todayISO(d);
 }
 
+/** Whole days from `from` to `to` (negative if `to` is earlier). */
+export const daysBetween = (from: string, to: string) =>
+  Math.round((new Date(to + 'T00:00:00').getTime() - new Date(from + 'T00:00:00').getTime()) / 86_400_000);
+
 /** "5 दिसंबर" */
 export const formatDateHi = (iso: string) =>
   new Intl.DateTimeFormat('hi-IN', { day: 'numeric', month: 'long' }).format(new Date(iso + 'T00:00:00'));

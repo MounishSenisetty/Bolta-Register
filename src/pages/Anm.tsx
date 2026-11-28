@@ -30,10 +30,10 @@ export default function Anm() {
                 <p className="mt-1 text-base text-slate-700">{v.bp_systolic !== null && `BP ${v.bp_systolic}/${v.bp_diastolic ?? '?'} `}{v.hb !== null && `· Hb ${v.hb}`}</p>
               )}
               <p className="mt-1 text-base text-slate-600">{time(a.createdAt)}</p>
-              <label className="mt-2 flex min-h-[56px] items-center gap-3 text-lg font-bold">
-                <input type="checkbox" className="h-8 w-8" checked={a.seen} onChange={(e) => setAlertSeen(a.id, e.target.checked)} />
-                {UI.seen.hi} / {UI.seen.en}
-              </label>
+              <button type="button" aria-pressed={a.seen} onClick={() => setAlertSeen(a.id, !a.seen)}
+                className={'mt-3 w-full ' + (a.seen ? 'btn-ghost' : 'btn-primary')}>
+                {a.seen ? `✔️ ${UI.seenDone.hi} / ${UI.seenDone.en}` : `👁️ ${UI.markSeen.hi} / ${UI.markSeen.en}`}
+              </button>
             </li>
           );
         })}

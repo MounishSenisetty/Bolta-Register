@@ -52,6 +52,9 @@ export default function Record() {
     return () => dispatch({ type: 'TIMEOUT' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Each new question starts at the top, so the question and its buttons are what she sees.
+  useEffect(() => { window.scrollTo(0, 0); }, [s.step, s.prompt]);
+
   // Safety rule: 60 s without confirming.
   useEffect(() => {
     if (!WAITING.includes(s.step)) return;
@@ -75,15 +78,18 @@ export default function Record() {
       )}
 
       {s.prompt && (
-        <div className={'card ' + (s.step === 'SAVED' || s.step === 'ALERT' ? 'border-2 border-green-600 bg-green-50' : 'bg-brand-50')} aria-live="polite">
-          {(s.step === 'SAVED' || s.step === 'ALERT') && <p className="text-5xl" aria-hidden="true">✅</p>}
-          <p className="text-2xl font-extrabold" lang="hi">{s.prompt.speak}</p>
-          <p className="mt-1 text-base text-slate-700">{s.prompt.show}</p>
-          <button type="button" className="mt-2 text-base font-semibold text-brand-700 underline" onClick={() => speak(s.prompt!.speak)}>🔊 फिर सुनें / Play again</button>
+        <div aria-live="polite" className={'card ' + (s.step === 'SAVED' ? 'border-2 border-green-600 bg-green-50 text-center' : s.step === 'ALERT' ? '' : 'bg-brand-50')}>
+          {s.step === 'SAVED' && <p className="text-6xl" aria-hidden="true">✅</p>}
+          <div className={'flex items-start gap-3 ' + (s.step === 'SAVED' ? 'justify-center text-left' : '')}>
+            <div className="min-w-0 flex-1">
+              <p className="text-2xl font-extrabold leading-snug" lang="hi">{s.prompt.speak}</p>
+              <p className="mt-1 text-base text-slate-700">{s.prompt.show}</p>
+            </div>
+            <button type="button" onClick={() => speak(s.prompt!.speak)} aria-label={`${UI.playAgain.hi} / ${UI.playAgain.en}`}
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-2xl shadow ring-2 ring-brand-700">🔊</button>
+          </div>
         </div>
       )}
-
-      {s.step === 'CAPTURE' && <AnswerBox key={boxKey} onSubmit={answer} demoText={DEMO_SENTENCE} />}
 
       {s.step === 'EXTRACTING' && (
         <div className="card flex items-center gap-3 text-xl font-bold" role="status">
@@ -92,71 +98,62 @@ export default function Record() {
         </div>
       )}
 
-      {s.step === 'MATCH_NAME' && (
-        <>
-          {s.candidates.length ? (
-            <div className="space-y-3">
-              {s.pool.filter((b) => s.candidates.includes(b.id)).map((b) => (
-                <BigButton key={b.id} variant="secondary" icon="👩" onClick={() => dispatch({ type: 'PICK', id: b.id })}
-                  label={{ hi: `${b.nameHi} (${b.husbandNameHi} वाली)`, en: `${b.name}, husband ${b.husbandName}` }} />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <BigButton label={UI.yes} onClick={() => answer('हाँ')} />
-              <BigButton label={UI.no} variant="ghost" onClick={() => answer('नहीं')} />
-            </div>
-          )}
-          <AnswerBox key={boxKey} onSubmit={answer} />
-        </>
-      )}
+      {/* Tap answers come first, right under the question; the answer box (Wispr Flow / mic) follows. */}
+      {s.step === 'MATCH_NAME' && (s.candidates.length ? (
+        <div className="space-y-3">
+          {s.pool.filter((b) => s.candidates.includes(b.id)).map((b) => (
+            <BigButton key={b.id} variant="secondary" icon="👩" onClick={() => dispatch({ type: 'PICK', id: b.id })}
+              label={{ hi: `${b.husbandNameHi} वाली`, en: `${b.name}, husband ${b.husbandName}` }} />
+          ))}
+        </div>
+      ) : <YesNo onAnswer={answer} />)}
 
-      {s.step === 'ASK_MISSING' && (
-        <>
-          <AnswerBox key={boxKey} onSubmit={answer} />
-          {s.askField === 'beneficiary_name' && (
-            <div className="space-y-2">
-              <p className="font-bold">{UI.pickPerson.hi} / {UI.pickPerson.en}</p>
-              {getBeneficiaries().map((b) => (
-                <BigButton key={b.id} variant="secondary" onClick={() => dispatch({ type: 'PICK', id: b.id })}
-                  label={{ hi: b.nameHi, en: `${b.name}${b.husbandName ? ', ' + b.husbandName : ''}` }} />
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      {s.step === 'CONFIRM_VALUE' && (
-        <>
-          <div className="grid grid-cols-2 gap-3">
-            <BigButton label={UI.yes} onClick={() => answer('हाँ')} />
-            <BigButton label={UI.no} variant="ghost" onClick={() => answer('नहीं')} />
-          </div>
-          <AnswerBox key={boxKey} onSubmit={answer} />
-        </>
-      )}
+      {s.step === 'CONFIRM_VALUE' && <YesNo onAnswer={answer} />}
 
       {s.step === 'CONFIRM' && (
-        <>
-          <ReviewCard draft={s.draft} nameHi={person?.nameHi} today={s.today} manual={manualFields(s)}
-            onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
-          <div className="grid grid-cols-2 gap-3">
-            <BigButton label={UI.correct} icon="👍" onClick={() => answer('सही')} />
-            <BigButton label={UI.change} icon="✏️" variant="ghost" onClick={() => answer('बदलो')} />
-          </div>
-          <AnswerBox key={boxKey} onSubmit={answer} />
-        </>
+        <div className="grid grid-cols-2 gap-3">
+          <BigButton label={UI.correct} icon="👍" onClick={() => answer('सही')} />
+          <BigButton label={UI.change} icon="✏️" variant="ghost" onClick={() => answer('बदलो')} />
+        </div>
+      )}
+
+      {s.step === 'CAPTURE' && <AnswerBox key={boxKey} onSubmit={answer} demoText={DEMO_SENTENCE} />}
+      {s.step === 'ASK_MISSING' && <AnswerBox key={boxKey} onSubmit={answer} />}
+
+      {s.step === 'CONFIRM' && (
+        <ReviewCard draft={s.draft} nameHi={person?.nameHi} today={s.today} manual={manualFields(s)}
+          onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
+      )}
+
+      {(s.step === 'MATCH_NAME' || s.step === 'CONFIRM_VALUE' || s.step === 'CONFIRM') && <AnswerBox key={boxKey} onSubmit={answer} compact />}
+
+      {s.step === 'ASK_MISSING' && s.askField === 'beneficiary_name' && (
+        <div className="space-y-2">
+          <p className="font-bold">{UI.pickPerson.hi} / {UI.pickPerson.en}</p>
+          {getBeneficiaries().map((b) => (
+            <BigButton key={b.id} variant="secondary" onClick={() => dispatch({ type: 'PICK', id: b.id })}
+              label={{ hi: b.nameHi, en: `${b.name}${b.husbandName ? ', ' + b.husbandName : ''}` }} />
+          ))}
+        </div>
       )}
 
       {(s.step === 'SAVED' || s.step === 'ALERT' || s.step === 'IDLE') && (
         <div className="space-y-3">
           <BigButton big icon="🎤" label={s.step === 'IDLE' ? UI.speak : UI.nextVisit} onClick={() => dispatch({ type: 'START', visitId: newId(), today: todayISO() })} />
           {s.step === 'ALERT' && <BigButton icon="🚨" variant="danger" to="/anm" label={UI.alerts} />}
-          <BigButton icon="🏠" variant="ghost" to="/" label={UI.home} />
         </div>
       )}
 
       {s.step === 'IDLE' && s.prompt === P.queued && <p className="text-base text-slate-700">⏳ {UI.pending.hi} / {UI.pending.en}</p>}
+    </div>
+  );
+}
+
+function YesNo({ onAnswer }: { onAnswer: (t: string) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <BigButton label={UI.yes} icon="👍" onClick={() => onAnswer('हाँ')} />
+      <BigButton label={UI.no} icon="✋" variant="ghost" onClick={() => onAnswer('नहीं')} />
     </div>
   );
 }
