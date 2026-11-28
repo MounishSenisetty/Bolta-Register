@@ -71,3 +71,13 @@ describe('phrases', () => {
     expect(savedPhrase('2026-12-28').speak).toBe('रिकॉर्ड सेव हो गया। अगली जाँच 28 दिसंबर को।');
   });
 });
+
+describe('dueWhen', () => {
+  it('says today / late / later the way she would', async () => {
+    const { dueWhen } = await import('../phrases');
+    expect(dueWhen('2026-11-28', today)).toMatchObject({ hi: 'आज', late: false });
+    expect(dueWhen('2026-11-26', today)).toMatchObject({ hi: '2 दिन देर', en: '2 days late', late: true });
+    expect(dueWhen('2026-11-29', today)).toMatchObject({ hi: 'कल', en: 'Tomorrow' });
+    expect(dueWhen('2026-12-08', today)).toMatchObject({ hi: '10 दिन बाद' });
+  });
+});

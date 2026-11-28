@@ -2,7 +2,7 @@
 // Phrase: `speak` is Devanagari (Hindi TTS mispronounces Roman Hindi); `show` is Roman Hindi + English for the screen.
 // Label: short screen text, Hindi on top, English underneath.
 import type { AskField, Beneficiary, Symptom, VisitDraft, VisitType } from './types';
-import { formatDateEn, formatDateHi } from './dates';
+import { daysBetween, formatDateEn, formatDateHi } from './dates';
 
 export interface Phrase { speak: string; show: string }
 export interface Label { hi: string; en: string }
@@ -85,8 +85,7 @@ export const UI = {
   beneficiaries: { hi: 'लाभार्थी', en: 'Beneficiaries' },
   month: { hi: 'महीने की सूची', en: 'Month-end list' },
   done: { hi: 'हो गया', en: 'Done' },
-  mic: { hi: 'माइक से बोलें', en: 'Use microphone' },
-  stopMic: { hi: 'माइक बंद करें', en: 'Stop microphone' },
+  mic: { hi: 'माइक', en: 'Microphone' },
   demoSentence: { hi: 'डेमो वाक्य', en: 'Demo sentence' },
   correct: { hi: 'सही है', en: 'Correct' },
   change: { hi: 'बदलो', en: 'Change' },
@@ -99,7 +98,6 @@ export const UI = {
   answerHere: { hi: 'यहाँ बोलिए या लिखिए', en: 'Speak (Wispr Flow) or type here' },
   highRisk: { hi: 'हाई रिस्क', en: 'HIGH RISK' },
   unconfirmed: { hi: 'पुष्टि नहीं हुई', en: 'unconfirmed' },
-  seen: { hi: 'देखा', en: 'Seen' },
   noAlerts: { hi: 'कोई अलर्ट नहीं', en: 'No alerts' },
   husband: { hi: 'पति', en: 'Husband' },
   lastVisit: { hi: 'पिछली विज़िट', en: 'Last visit' },
@@ -122,7 +120,21 @@ export const UI = {
   visitType: { hi: 'विज़िट', en: 'Visit type' },
   pickPerson: { hi: 'या नाम चुनें', en: 'Or tap the name' },
   visits: { hi: 'विज़िट', en: 'visits' },
+  playAgain: { hi: 'फिर सुनें', en: 'Play again' },
+  listening: { hi: 'सुन रहे हैं', en: 'Tap to stop' },
+  navAlerts: { hi: 'अलर्ट', en: 'Alerts' },
+  navPeople: { hi: 'लाभार्थी', en: 'People' },
+  markSeen: { hi: 'देखा', en: 'Mark seen' },
+  seenDone: { hi: 'देख लिया', en: 'Seen' },
 } satisfies Record<string, Label>;
+
+/** When something is due, the way she would say it: "आज", "2 दिन देर", "10 दिन बाद". */
+export function dueWhen(due: string, today: string): Label & { late: boolean } {
+  const n = daysBetween(today, due);
+  if (n === 0) return { hi: 'आज', en: 'Today', late: false };
+  if (n < 0) return { hi: `${-n} दिन देर`, en: `${-n} day${n === -1 ? '' : 's'} late`, late: true };
+  return { hi: n === 1 ? 'कल' : `${n} दिन बाद`, en: n === 1 ? 'Tomorrow' : `in ${n} days`, late: false };
+}
 
 /** "दो सुनीता हैं। राम प्रसाद वाली या मोहन लाल वाली?" */
 export function whichOne(cands: Beneficiary[]): Phrase {

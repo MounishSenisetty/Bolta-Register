@@ -2,13 +2,25 @@ import { useState, type ReactNode } from 'react';
 import type { AskField, VisitDraft } from '../lib/types';
 import { SYMPTOM, UI, VISIT_TYPE, type Label } from '../lib/phrases';
 import { formatDateEn, formatDateHi, suggestedNextDue } from '../lib/dates';
+import { checkDanger } from '../lib/danger';
+
+/** One big number (month, BP, Hb). Red when that value triggered a danger rule. */
+function Tile({ label, value, danger }: { label: Label; value: string | number | null; danger?: boolean }) {
+  const cls = value === null ? 'border-slate-200 text-slate-400' : danger ? 'border-red-600 bg-red-50 text-red-800' : 'border-slate-200';
+  return (
+    <div className={'rounded-xl border-2 p-2 text-center ' + cls}>
+      <div className="text-sm font-semibold leading-tight">{label.hi}<span className="block text-xs font-medium opacity-80">{label.en}</span></div>
+      <div className="mt-1 text-2xl font-extrabold leading-tight">{value ?? '?'}{danger && ' ⚠️'}</div>
+    </div>
+  );
+}
 
 const VACCINES = ['BCG', 'OPV', 'Hep B', 'Penta 1', 'Penta 2', 'Penta 3', 'Rota', 'PCV', 'MR', 'TT'];
 
-function Row({ icon, label, value }: { icon: string; label: Label; value: ReactNode }) {
+function Row({ icon, label, value, danger }: { icon: string; label: Label; value: ReactNode; danger?: boolean }) {
   const missing = value === null || value === '';
   return (
-    <div className={'flex items-start gap-3 py-2 ' + (missing ? 'text-slate-400' : '')}>
+    <div className={'flex items-start gap-3 py-2 ' + (missing ? 'text-slate-400' : danger ? 'text-red-700' : '')}>
       <span className="text-3xl" aria-hidden="true">{icon}</span>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold">{label.hi} / {label.en}</div>
@@ -62,16 +74,21 @@ export function ReviewCard({ draft: d, nameHi, today, manual, onSet }: {
 }) {
   const vac = d.vaccines_given.filter((v) => v !== 'unknown');
   const next = d.next_due_date ?? suggestedNextDue(d.visit_type, today);
-  const bp = d.bp_systolic !== null || d.bp_diastolic !== null ? `${d.bp_systolic ?? '?'} / ${d.bp_diastolic ?? '?'}` : null;
+  const bp = d.bp_systolic !== null || d.bp_diastolic !== null ? `${d.bp_systolic ?? '?'}/${d.bp_diastolic ?? '?'}` : null;
+  const danger = checkDanger(d);
+  const showMonth = d.visit_type === 'ANC' || d.pregnancy_month !== null;
   return (
     <div className="card divide-y divide-slate-100">
       <Row icon="👤" label={UI.name} value={d.beneficiary_name ? <>{nameHi && <span lang="hi">{nameHi} · </span>}{d.beneficiary_name}</> : null} />
       <Row icon="🏠" label={UI.visitType} value={d.visit_type ? `${VISIT_TYPE[d.visit_type].hi} / ${VISIT_TYPE[d.visit_type].en}` : null} />
-      {(d.visit_type === 'ANC' || d.pregnancy_month !== null) && <Row icon="🤰" label={UI.pregMonth} value={d.pregnancy_month} />}
-      <Row icon="🩺" label={{ hi: 'BP', en: 'Blood pressure' }} value={bp} />
-      <Row icon="🩸" label={{ hi: 'Hb', en: 'Haemoglobin' }} value={d.hb} />
+      <div className={'grid gap-2 py-3 ' + (showMonth ? 'grid-cols-3' : 'grid-cols-2')}>
+        {showMonth && <Tile label={{ hi: '🤰 ' + UI.pregMonth.hi, en: 'Month' }} value={d.pregnancy_month} />}
+        <Tile label={{ hi: '🩺 BP', en: 'Blood pr.' }} value={bp} danger={danger.includes('high_bp')} />
+        <Tile label={{ hi: '🩸 Hb', en: 'Haemoglobin' }} value={d.hb} danger={danger.includes('severe_anaemia')} />
+      </div>
       {d.weight_kg !== null && <Row icon="⚖️" label={UI.weight} value={`${d.weight_kg} kg`} />}
-      <Row icon="🤒" label={UI.symptoms} value={d.symptoms.length ? d.symptoms.map((s) => SYMPTOM[s].hi).join(', ') : null} />
+      <Row icon="🤒" label={UI.symptoms} value={d.symptoms.length ? d.symptoms.map((s) => SYMPTOM[s].hi).join(', ') : null}
+        danger={d.symptoms.some((s) => danger.includes(s))} />
       <Row icon="💊" label={UI.medicines} value={d.medicines.join(', ') || null} />
       {(d.visit_type === 'immunization' || d.vaccines_given.length > 0) && <Row icon="💉" label={UI.vaccines} value={vac.join(', ') || null} />}
       <Row icon="📅" label={UI.nextDue} value={next ? <>{formatDateHi(next)} / {formatDateEn(next)}{!d.next_due_date && <span className="chip ml-2 bg-slate-200 text-slate-700">{UI.suggested.hi} / {UI.suggested.en}</span>}</> : null} />

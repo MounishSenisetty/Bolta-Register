@@ -8,13 +8,14 @@ import { BigButton } from './BigButton';
  * Big autofocused textarea (Wispr Flow types here) + "हो गया" button, with the browser mic as fallback.
  * Remount it (change `key`) to clear it for the next question.
  */
-export function AnswerBox({ onSubmit, demoText }: { onSubmit: (text: string) => void; demoText?: string }) {
+export function AnswerBox({ onSubmit, demoText, compact }: { onSubmit: (text: string) => void; demoText?: string; compact?: boolean }) {
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
   const stopRef = useRef<(() => void) | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => { ref.current?.focus(); return () => stopRef.current?.(); }, []);
+  // Focus so Wispr Flow types here, but not on steps with tap buttons: the phone keyboard would cover them.
+  useEffect(() => { if (!compact) ref.current?.focus({ preventScroll: true }); return () => stopRef.current?.(); }, [compact]);
 
   const toggleMic = () => {
     if (listening) { stopRef.current?.(); return; }
@@ -41,16 +42,19 @@ export function AnswerBox({ onSubmit, demoText }: { onSubmit: (text: string) => 
         placeholder={`${UI.answerHere.hi} / ${UI.answerHere.en}`}
         aria-label={UI.answerHere.en}
         lang="hi"
+        className={compact ? '!min-h-[4.5rem]' : ''}
+        rows={compact ? 2 : 4}
       />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <BigButton label={UI.done} icon="✅" onClick={done} />
+      <div className={'grid gap-3 ' + (isMicSupported() ? 'grid-cols-2' : 'grid-cols-1')}>
         {isMicSupported() && (
-          <BigButton label={listening ? UI.stopMic : UI.mic} icon={listening ? '⏹️' : '🎤'} variant={listening ? 'danger' : 'secondary'} onClick={toggleMic} />
+          <BigButton label={listening ? UI.listening : UI.mic} icon={listening ? '⏹️' : '🎤'} variant={listening ? 'danger' : 'secondary'}
+            onClick={toggleMic} className={'px-3 ' + (listening ? 'animate-pulse' : '')} />
         )}
+        <BigButton label={UI.done} icon="✅" onClick={done} className="px-3" />
       </div>
       {demoText && import.meta.env.NEXT_PUBLIC_DEMO === '1' && (
-        <button type="button" className="text-base font-semibold text-brand-700 underline" onClick={() => setText(demoText)}>
-          {UI.demoSentence.hi} / {UI.demoSentence.en}
+        <button type="button" className="btn-ghost w-full text-base" onClick={() => setText(demoText)}>
+          🧪 {UI.demoSentence.hi} / {UI.demoSentence.en}
         </button>
       )}
     </div>
