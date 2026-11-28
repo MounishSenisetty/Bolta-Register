@@ -50,3 +50,13 @@ describe('ranges', () => {
     expect(outOfRange(emptyDraft())).toEqual([]);
   });
 });
+
+describe('Gemini response schema', () => {
+  it('uses anyOf instead of type arrays and has no $schema', async () => {
+    const { visitDraftJsonSchema } = await import('../schema');
+    const s = JSON.stringify(visitDraftJsonSchema());
+    expect(s).not.toContain('$schema');
+    expect(s).not.toMatch(/"type":\[/);
+    expect(s).toContain('"anyOf":[{"type":"number"},{"type":"null"}]');
+  });
+});

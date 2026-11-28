@@ -22,8 +22,21 @@ export const visitDraftSchema = z.object({
   missing_fields: z.array(z.string()),
 });
 
-/** JSON Schema for Gemini's `responseJsonSchema` (the `$schema` key is not a supported property). */
+/**
+ * JSON Schema for Gemini's `responseJsonSchema`. The SDK lists the supported keywords (`anyOf`, `enum`, `type`, ...):
+ * `$schema` is dropped and zod's `type: ["number", "null"]` is rewritten as `anyOf`, which is on that list.
+ */
 export function visitDraftJsonSchema(): Record<string, unknown> {
-  const { $schema: _drop, ...rest } = z.toJSONSchema(visitDraftSchema) as Record<string, unknown>;
-  return rest;
+  const fix = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(fix);
+    if (!node || typeof node !== 'object') return node;
+    const { $schema: _drop, ...o } = node as Record<string, unknown>;
+    const out = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, fix(v)]));
+    if (Array.isArray(out.type)) {
+      const { type, ...rest } = out;
+      return { anyOf: (type as string[]).map((t) => (t === 'null' ? { type: t } : { ...rest, type: t })) };
+    }
+    return out;
+  };
+  return fix(z.toJSONSchema(visitDraftSchema)) as Record<string, unknown>;
 }
