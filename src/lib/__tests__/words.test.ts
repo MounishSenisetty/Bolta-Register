@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { matchHusband, matchName } from '../match';
+import { parseYesNo } from '../yesno';
+import { buildBriefing, buildReadBack, savedPhrase } from '../phrases';
+import { seedBeneficiaries } from '../seed';
+import { emptyDraft } from '../types';
+
+const today = '2026-11-28';
+const people = seedBeneficiaries(today);
+const byId = (id: string) => people.find((b) => b.id === id)!;
+
+describe('matchName', () => {
+  it('two Sunitas need disambiguation, also when misspelt', () => {
+    expect(matchName('Sunita Devi', people)).toEqual({ kind: 'many', ids: ['b1', 'b2'] });
+    expect(matchName('Suneeta', people)).toEqual({ kind: 'many', ids: ['b1', 'b2'] });
+    expect(matchName('सुनीता देवी के घर', people)).toEqual({ kind: 'many', ids: ['b1', 'b2'] });
+  });
+  it('matches a single person, ignoring devi/ji/kumari', () => {
+    expect(matchName('Pooja ji', people)).toEqual({ kind: 'one', id: 'b5' });
+    expect(matchName('Rekha', people)).toEqual({ kind: 'one', id: 'b3' });
+    expect(matchName('Anita', people)).toEqual({ kind: 'one', id: 'b6' }); // exact beats fuzzy "Sunita"
+  });
+  it('"Rekha ke bachche" means the child of Rekha', () => {
+    expect(matchName('Rekha ke bachche', people)).toEqual({ kind: 'one', id: 'b4' });
+    expect(matchName('Rekha ka baccha', people)).toEqual({ kind: 'one', id: 'b4' });
+    expect(matchName('रेखा का बच्चा', people)).toEqual({ kind: 'one', id: 'b4' });
+  });
+  it('no match', () => {
+    expect(matchName('Kamla', people)).toEqual({ kind: 'none' });
+  });
+  it('husband reply picks the right Sunita', () => {
+    const two = [byId('b1'), byId('b2')];
+    expect(matchHusband('Ram Prasad wali', two)).toBe('b1');
+    expect(matchHusband('mohan wali', two)).toBe('b2');
+    expect(matchHusband('राम प्रसाद वाली', two)).toBe('b1');
+    expect(matchHusband('pata nahi', two)).toBeNull();
+  });
+});
+
+describe('parseYesNo', () => {
+  it.each(['haan', 'ha', 'haa', 'han', 'sahi hai', 'theek', 'thik', 'ok', 'okay', 'yes', 'हाँ', 'हां', 'सही है', 'ठीक'])('yes: %s', (t) => {
+    expect(parseYesNo(t)).toEqual({ kind: 'yes' });
+  });
+  it.each(['nahi', 'nahin', 'nai', 'galat', 'no', 'badlo', 'नहीं', 'गलत', 'बदलो', 'nahi ji', 'theek nahi hai'])('no: %s', (t) => {
+    expect(parseYesNo(t)).toEqual({ kind: 'no' });
+  });
+  it('"nahi, BP 140 by 90" is a correction', () => {
+    expect(parseYesNo('nahi, BP 140 by 90')).toEqual({ kind: 'correction', text: 'nahi, BP 140 by 90' });
+  });
+  it('unknown', () => {
+    expect(parseYesNo('kal aana')).toEqual({ kind: 'unknown' });
+  });
+});
+
+describe('phrases', () => {
+  it('read-back uses ordinal month and "150 बाई 100"', () => {
+    const p = buildReadBack({ ...emptyDraft(), beneficiary_name: 'Sunita Devi', pregnancy_month: 7, bp_systolic: 150,
+      bp_diastolic: 100, hb: 9, symptoms: ['swelling_feet'] }, 'सुनीता देवी');
+    expect(p.speak).toBe('सुनीता देवी, सातवाँ महीना, BP 150 बाई 100, Hb 9, पैरों में सूजन। सही है?');
+    expect(p.show).toContain('7th month');
+  });
+  it('briefing lists what is due today', () => {
+    const p = buildBriefing(people, today);
+    expect(p.speak.startsWith('आज तीन काम हैं: ')).toBe(true);
+    for (const t of ['रेखा के बच्चे का टीका', 'सुनीता का फॉलो-अप', 'पूजा का रजिस्ट्रेशन']) expect(p.speak).toContain(t);
+    expect(buildBriefing([], today).speak).toBe('आज कोई काम बाकी नहीं।');
+  });
+  it('saved phrase speaks the next date in Hindi', () => {
+    expect(savedPhrase('2026-12-28').speak).toBe('रिकॉर्ड सेव हो गया। अगली जाँच 28 दिसंबर को।');
+  });
+});

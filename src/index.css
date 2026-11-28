@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-slate-50 text-ink font-sans antialiased; font-size: 18px; }
+  input, select, textarea { @apply w-full rounded-xl border-2 border-slate-400 bg-white px-4 py-3 text-lg text-ink focus:border-brand-600 focus:outline-none; }
+  textarea { min-height: 8rem; }
+}
+
+@layer components {
+  .card { @apply rounded-2xl bg-white border border-slate-200 p-4 shadow-sm; }
+  .btn { @apply inline-flex items-center justify-center gap-3 rounded-2xl px-5 py-2 min-h-[56px] text-lg font-bold transition-colors disabled:opacity-50; }
+  .btn-primary { @apply btn bg-brand-700 text-white active:bg-brand-900; }
+  .btn-secondary { @apply btn bg-white text-brand-700 border-2 border-brand-700 active:bg-brand-50; }
+  .btn-danger { @apply btn bg-red-700 text-white active:bg-red-900; }
+  .btn-ghost { @apply btn bg-slate-200 text-ink active:bg-slate-300; }
+  .chip { @apply inline-flex items-center rounded-full px-3 py-1 text-sm font-bold; }
+}

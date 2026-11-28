@@ -1,0 +1,67 @@
+import type { Beneficiary } from './types';
+
+export type MatchResult = { kind: 'one'; id: string } | { kind: 'many'; ids: string[] } | { kind: 'none' };
+
+const STRIP = new Set([
+  'devi', 'ji', 'kumari', 'ke', 'ghar', 'ki', 'gayi', 'gai', 'wali', 'wale', 'wala', 'vali', 'vale',
+  'देवी', 'जी', 'कुमारी', 'के', 'घर', 'की', 'गई', 'गईं', 'वाली', 'वाले', 'वाला',
+]);
+// "X ke bachche / X ka baby / X ki beti" (Roman or Devanagari) -> the child of X
+const CHILD = /^(.+?)\s+(?:ke|ka|ki|के|का|की)\s+(?:bach+[aei]|bac+h[aei]|bachch[aei]|baby|beti|beta|बच्चे|बच्चा|बच्ची|बेबी|बेटी|बेटा)(?:\s|$)/;
+
+export const normalize = (s: string) =>
+  s.toLowerCase().replace(/[.,!?।;:'"()-]/g, ' ').split(/\s+/).filter((w) => w && !STRIP.has(w));
+
+export function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0];
+    d[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = d[j];
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return d[b.length];
+}
+
+// ponytail: distance 2 only for words of 5+ letters (Sunita = Suneeta); short words allow 1, else "Ram" = "Lal".
+const close = (a: string, b: string) => a === b || editDistance(a, b) <= (Math.min(a.length, b.length) >= 5 ? 2 : 1);
+
+/** Every said word matches some word of the Roman or Devanagari name. */
+const fits = (said: string[], names: string[], fuzzy: boolean) => {
+  const words = names.flatMap(normalize);
+  return said.length > 0 && said.every((w) => words.some((n) => (fuzzy ? close(w, n) : w === n)));
+};
+
+/** Exact matches win; spelling-tolerant matches only when nothing matches exactly. */
+function find(said: string[], pool: Beneficiary[]): Beneficiary[] {
+  const exact = pool.filter((b) => fits(said, [b.name, b.nameHi], false));
+  return exact.length ? exact : pool.filter((b) => fits(said, [b.name, b.nameHi], true));
+}
+
+export function matchName(said: string, list: Beneficiary[]): MatchResult {
+  const child = CHILD.exec(said.toLowerCase().trim());
+  const adults = list.filter((b) => b.kind !== 'child');
+  let found: Beneficiary[];
+  if (child) {
+    const parents = new Set(find(normalize(child[1]), adults).map((p) => p.id));
+    found = list.filter((b) => b.kind === 'child' && b.parentId && parents.has(b.parentId));
+  } else {
+    found = find(normalize(said), adults);
+  }
+  if (found.length === 1) return { kind: 'one', id: found[0].id };
+  return found.length ? { kind: 'many', ids: found.map((b) => b.id) } : { kind: 'none' };
+}
+
+/** "Ram Prasad wali" -> the candidate whose husband's name fits best; null if unclear. */
+export function matchHusband(reply: string, candidates: Beneficiary[]): string | null {
+  const said = normalize(reply);
+  const scored = candidates.map((c) => {
+    const words = [c.husbandName, c.husbandNameHi].flatMap(normalize);
+    return { id: c.id, score: said.filter((w) => words.some((n) => close(w, n))).length };
+  }).sort((a, b) => b.score - a.score);
+  if (!scored.length || scored[0].score === 0) return null;
+  return scored.length > 1 && scored[1].score === scored[0].score ? null : scored[0].id;
+}
