@@ -4,7 +4,8 @@ export type YesNo =
   | { kind: 'correction'; text: string } // "nahi, BP 140 by 90": no + new information
   | { kind: 'unknown' };
 
-const YES = ['haan', 'ha', 'haa', 'han', 'sahi', 'theek', 'thik', 'ok', 'okay', 'yes', 'हाँ', 'हां', 'सही', 'ठीक'];
+const YES = ['haan', 'ha', 'haa', 'han', 'sahi', 'theek', 'thik', 'ok', 'okay', 'yes', 'हाँ', 'हां', 'सही', 'ठीक',
+  'ji', 'जी', 'हा', 'ओके', 'यस']; // the hi-IN phone mic writes "ok" / "yes" in Devanagari
 const NO = ['nahi', 'nahin', 'nai', 'galat', 'no', 'badlo', 'नहीं', 'नही', 'गलत', 'ग़लत', 'बदलो'];
 const FILLER = ['ji', 'jee', 'hai', 'he', 'ye', 'yeh', 'जी', 'है', 'ये', 'यह'];
 

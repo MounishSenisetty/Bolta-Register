@@ -67,6 +67,13 @@ export default function Record() {
     <div className="space-y-4">
       {s.step === 'ALERT' && <AlertBanner reasons={s.dangerReasons} />}
 
+      {s.notice && (
+        <div role="alert" className="card border-2 border-amber-500 bg-amber-50">
+          <p className="text-xl font-bold" lang="hi">🔁 {s.notice.speak}</p>
+          <p className="text-base text-slate-700">{s.notice.show}</p>
+        </div>
+      )}
+
       {s.prompt && (
         <div className={'card ' + (s.step === 'SAVED' || s.step === 'ALERT' ? 'border-2 border-green-600 bg-green-50' : 'bg-brand-50')} aria-live="polite">
           {(s.step === 'SAVED' || s.step === 'ALERT') && <p className="text-5xl" aria-hidden="true">✅</p>}

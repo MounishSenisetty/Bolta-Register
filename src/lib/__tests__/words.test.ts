@@ -34,11 +34,13 @@ describe('matchName', () => {
     expect(matchHusband('mohan wali', two)).toBe('b2');
     expect(matchHusband('राम प्रसाद वाली', two)).toBe('b1');
     expect(matchHusband('pata nahi', two)).toBeNull();
+    expect(matchHusband('रामप्रसाद वाली', two)).toBe('b1');
+    expect(matchHusband('RamPrasad', two)).toBe('b1');
   });
 });
 
 describe('parseYesNo', () => {
-  it.each(['haan', 'ha', 'haa', 'han', 'sahi hai', 'theek', 'thik', 'ok', 'okay', 'yes', 'हाँ', 'हां', 'सही है', 'ठीक'])('yes: %s', (t) => {
+  it.each(['haan', 'ha', 'haa', 'han', 'sahi hai', 'theek', 'thik', 'ok', 'okay', 'yes', 'हाँ', 'हां', 'सही है', 'ठीक', 'ओके', 'यस', 'जी हाँ', 'हां जी'])('yes: %s', (t) => {
     expect(parseYesNo(t)).toEqual({ kind: 'yes' });
   });
   it.each(['nahi', 'nahin', 'nai', 'galat', 'no', 'badlo', 'नहीं', 'गलत', 'बदलो', 'nahi ji', 'theek nahi hai'])('no: %s', (t) => {

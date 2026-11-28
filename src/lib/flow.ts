@@ -65,12 +65,13 @@ export interface FlowState {
   dangerReasons: string[];
   nextDue: string | null;
   prompt: Phrase | null;
+  notice: Phrase | null; // shown above the question when her last answer did not get through
 }
 
 export const initialFlow = (): FlowState => ({
   step: 'IDLE', visitId: '', today: '', draft: emptyDraft(), pool: [], beneficiaryId: null, newBeneficiary: false,
   candidates: [], utterances: [], questions: 0, askField: null, tries: {}, rangeField: null, okValues: [],
-  correcting: false, resume: 'CAPTURE', alertRaised: false, dangerReasons: [], nextDue: null, prompt: null,
+  correcting: false, resume: 'CAPTURE', alertRaised: false, dangerReasons: [], nextDue: null, prompt: null, notice: null,
 });
 
 type Out = [FlowState, Effect[]];
@@ -114,7 +115,13 @@ const rangeTag = (k: RangeKey, d: VisitDraft) => (k === 'bp' ? `bp=${d.bp_systol
 const inferType = (b: Beneficiary, d: VisitDraft): VisitType =>
   b.kind === 'pregnant' ? 'ANC' : b.kind === 'mother' ? 'PNC' : d.vaccines_given.length ? 'immunization' : 'other';
 
-const say = (s: FlowState, phrase: Phrase, extra: Effect[] = []): Out => [{ ...s, prompt: phrase }, [...extra, { type: 'say', phrase }]];
+const say = (s: FlowState, phrase: Phrase, extra: Effect[] = []): Out => [{ ...s, prompt: phrase, notice: null }, [...extra, { type: 'say', phrase }]];
+
+/** Her answer was empty or not understood: never repeat the question silently. Say so, then ask the same question again. */
+const again = (s: FlowState): Out => {
+  const q = s.prompt ?? P.unclear;
+  return [{ ...s, notice: P.unclear }, [{ type: 'say', phrase: P.unclear }, { type: 'say', phrase: q }]];
+};
 
 function attach(s: FlowState, id: string): FlowState {
   const b = s.pool.find((x) => x.id === id);
@@ -198,7 +205,7 @@ export function reduce(s: FlowState, e: FlowEvent): Out {
 
     case 'EXTRACT_FAILED': {
       if (s.step !== 'EXTRACTING') return [s, []];
-      if (e.retry) return say({ ...s, step: s.resume, utterances: s.utterances.slice(0, -1) }, P.unclear);
+      if (e.retry) return again({ ...s, step: s.resume, utterances: s.utterances.slice(0, -1) });
       // Offline: queue everything she said for this visit. If a danger sign is already known, alert the ANM now.
       const [, alertFx] = raiseUnconfirmed({ ...s, step: s.resume });
       const queue: Effect = { type: 'queue', utterance: s.utterances.join('। '), visitId: alertFx.length || s.alertRaised ? s.visitId : undefined };
@@ -220,17 +227,17 @@ export function reduce(s: FlowState, e: FlowEvent): Out {
           return words(text) < 3 ? say(s, P.unclear) : extract(s, text);
 
         case 'ASK_MISSING':
-          return text ? extract(s, text, s.askField ? ASK[s.askField].speak : undefined) : say(s, s.prompt ?? P.unclear);
+          return text ? extract(s, text, s.askField ? ASK[s.askField].speak : undefined) : again(s);
 
         case 'MATCH_NAME': {
           if (s.candidates.length) {
             const id = matchHusband(text, s.pool.filter((b) => s.candidates.includes(b.id)));
-            return id ? advance(attach(s, id)) : say(s, s.prompt ?? P.unclear);
+            return id ? advance(attach(s, id)) : again(s);
           }
           const yn = parseYesNo(text);
           if (yn.kind === 'yes') return advance({ ...s, newBeneficiary: true });
           if (yn.kind === 'no') return advance({ ...s, draft: { ...s.draft, beneficiary_name: null } });
-          return say(s, s.prompt ?? P.newRegistration);
+          return again(s);
         }
 
         case 'CONFIRM_VALUE': {
@@ -243,16 +250,16 @@ export function reduce(s: FlowState, e: FlowEvent): Out {
             return advance({ ...s, draft: { ...s.draft, ...cleared } });
           }
           if (yn.kind === 'correction') return extract(s, text);
-          return say(s, s.prompt ?? P.unclear);
+          return again(s);
         }
 
         case 'CONFIRM': {
-          if (s.correcting) return text ? extract({ ...s, correcting: false }, text) : say(s, P.whatToChange);
+          if (s.correcting) return text ? extract({ ...s, correcting: false }, text) : again(s);
           const yn = parseYesNo(text);
           if (yn.kind === 'yes') return finish(s);
           if (yn.kind === 'no') return say({ ...s, correcting: true }, P.whatToChange);
           if (yn.kind === 'correction') return extract(s, text);
-          return say(s, s.prompt ?? P.unclear);
+          return again(s);
         }
 
         default:
