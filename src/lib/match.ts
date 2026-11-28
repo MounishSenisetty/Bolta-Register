@@ -60,7 +60,10 @@ export function matchHusband(reply: string, candidates: Beneficiary[]): string |
   const said = normalize(reply);
   const scored = candidates.map((c) => {
     const words = [c.husbandName, c.husbandNameHi].flatMap(normalize);
-    return { id: c.id, score: said.filter((w) => words.some((n) => close(w, n))).length };
+    // The phone mic sometimes joins names: "रामप्रसाद" = "राम प्रसाद" counts as both words.
+    const joined = [c.husbandName, c.husbandNameHi].map((n) => normalize(n).join(''));
+    const score = said.reduce((n, w) => n + (joined.includes(w) && words.length > 1 ? words.length / 2 : words.some((x) => close(w, x)) ? 1 : 0), 0);
+    return { id: c.id, score };
   }).sort((a, b) => b.score - a.score);
   if (!scored.length || scored[0].score === 0) return null;
   return scored.length > 1 && scored[1].score === scored[0].score ? null : scored[0].id;

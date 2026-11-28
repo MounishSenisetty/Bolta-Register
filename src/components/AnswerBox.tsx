@@ -26,7 +26,9 @@ export function AnswerBox({ onSubmit, demoText }: { onSubmit: (text: string) => 
 
   const done = () => {
     stopRef.current?.();
-    onSubmit(text);
+    // Read the box itself, not `text`: Android keyboards (incl. Wispr Flow) keep typed words "composing" until the
+    // tap on this button blurs the box, so React state can still be stale (often empty) at this moment.
+    onSubmit(ref.current?.value ?? text);
     setText('');
   };
 

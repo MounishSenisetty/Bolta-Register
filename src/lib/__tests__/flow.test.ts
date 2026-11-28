@@ -78,6 +78,20 @@ describe('record flow', () => {
     expect(f.said().slice(-2)).toEqual(['आवाज़ साफ़ नहीं आई, एक बार फिर बोलिए।', 'आवाज़ साफ़ नहीं आई, एक बार फिर बोलिए।']);
   });
 
+  it('an empty or unclear answer is never repeated silently: says so, then asks the same question', () => {
+    const f = run(() => SUNITA);
+    f.send({ type: 'ANSWER', text: 'Sunita Devi ke ghar gayi, BP 150 by 100' });
+    const q = f.s.prompt;
+    f.send({ type: 'ANSWER', text: '' });
+    expect(f.s.step).toBe('MATCH_NAME');
+    expect(f.s.prompt).toBe(q);
+    expect(f.s.notice?.speak).toBe('आवाज़ साफ़ नहीं आई, एक बार फिर बोलिए।');
+    expect(f.said().slice(-2)).toEqual(['आवाज़ साफ़ नहीं आई, एक बार फिर बोलिए।', q!.speak]);
+    f.send({ type: 'ANSWER', text: 'रामप्रसाद वाली' }); // phone mic joins the name
+    expect(f.s.beneficiaryId).toBe('b1');
+    expect(f.s.notice).toBeNull();
+  });
+
   it('asks at most 2 questions per visit', () => {
     const f = run((_u, cur) => cur ?? d({ beneficiary_name: 'Pooja', visit_type: 'ANC' })); // answers never fill anything
     f.send({ type: 'ANSWER', text: 'Pooja ke ghar gayi aaj' });
