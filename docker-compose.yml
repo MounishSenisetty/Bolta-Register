@@ -1,0 +1,11 @@
+# `docker compose up --build` -> http://localhost:3000. Works with no keys (basic mode).
+# To enable AI mode, set the variables in your shell or a .env file before running compose.
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-}
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
