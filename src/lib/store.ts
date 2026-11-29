@@ -40,11 +40,25 @@ export const getVisits = () => read<Visit[]>(K.v, () => []);
 export const getAlerts = () => read<Alert[]>(K.a, () => []);
 export const getPending = () => read<PendingItem[]>(K.p, () => []);
 
-export function resetDemo() {
-  write(K.b, seedBeneficiaries(todayISO()));
+const SEEDED_ON = 'br.seededOn';
+
+export function resetDemo(today = todayISO()) {
+  write(K.b, seedBeneficiaries(today));
   write(K.v, []);
   write(K.a, []);
   write(K.p, []);
+  write(SEEDED_ON, today);
+}
+
+/**
+ * Demo only: start each day from fresh sample data, so "due today" really is today and yesterday's test visits
+ * and alerts are gone. Runs once per day per device, before the first screen renders. Returns true if it reset.
+ */
+// ponytail: wipes everything incl. the pending queue; fine for sample data, never do this with real records.
+export function resetDemoIfNewDay(today = todayISO()): boolean {
+  if (read<string | null>(SEEDED_ON, () => null) === today) return false;
+  resetDemo(today);
+  return true;
 }
 
 export function setAlertSeen(id: string, seen: boolean) {

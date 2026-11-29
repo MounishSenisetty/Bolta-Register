@@ -106,6 +106,7 @@ export const UI = {
   noVisits: { hi: 'अभी कोई विज़िट नहीं', en: 'No visits yet' },
   reset: { hi: 'डेमो डेटा रीसेट करें', en: 'Reset demo data' },
   resetConfirm: { hi: 'सारा डेटा मिट जाएगा। पक्का?', en: 'All data will be replaced with the sample data. Sure?' },
+  resetDaily: { hi: 'डेमो डेटा हर दिन अपने आप नया हो जाता है', en: 'Demo data also resets automatically every day' },
   claimHeading: { hi: 'इन कामों का इंसेंटिव क्लेम करें', en: 'Claim incentives for these tasks' },
   pending: { hi: 'भेजने के लिए बाकी', en: 'waiting for network' },
   missing: { hi: 'नहीं बताया', en: 'not said' },
