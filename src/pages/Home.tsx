@@ -24,22 +24,33 @@ export default function Home() {
   return (
     <div className="space-y-5 lg:mx-auto lg:max-w-3xl xl:grid xl:max-w-none xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start xl:gap-8 xl:space-y-0">
       <div className="space-y-5">
-      {/* Hero: greeting + the one main action */}
-      <section className="rounded-[2rem] bg-gradient-to-br from-brand-600 to-brand-800 p-5 text-white shadow-lift">
-        <p className="text-2xl font-extrabold">{pri(UI.namaste)} 🙏</p>
-        <p className="text-base font-semibold text-brand-100">{getLanguage() === 'en' ? formatLongEn(today) : formatLongHi(today)}</p>
-        <Link to="/record" className="mt-4 flex min-h-[88px] items-center gap-4 rounded-3xl bg-white p-4 text-ink shadow-soft active:scale-[0.98]">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-lift"><Mic size={32} aria-hidden="true" /></span>
-          <span className="leading-tight">
-            <span className="block text-3xl font-extrabold text-brand-700">{pri(UI.speak)}</span>
-            <span className="block text-base font-semibold text-slate-500"><span>{pri(UI.speakHint)}</span> · {sec(UI.speakHint)}</span>
-          </span>
-        </Link>
+      {/* Hero: the top of a living register page — greeting, the slogan, and the one main action. */}
+      <section className="relative overflow-hidden rounded-4xl bg-brand-800 p-5 text-white shadow-lift sm:p-6">
+        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{ backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0 37px, #fff 37px 38px)' }} />
+        <div className="relative">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-3xl font-extrabold tracking-tight">{pri(UI.namaste)} <span className="text-rose-200">🙏</span></p>
+            <p className="shrink-0 text-right text-sm font-semibold text-brand-100">{getLanguage() === 'en' ? formatLongEn(today) : formatLongHi(today)}</p>
+          </div>
+          <p className="mt-1.5 leading-snug">
+            <span className="text-base font-bold text-rose-200">{pri(UI.tagline)}</span>
+            <span className="block text-sm font-medium text-brand-100">{sec(UI.tagline)}</span>
+          </p>
+          <Link to="/record" className="mt-5 flex min-h-[92px] items-center gap-4 rounded-3xl bg-white p-3 text-ink shadow-soft active:scale-[0.98] sm:p-4">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-rose-600 text-white shadow-rose"><Mic size={32} aria-hidden="true" /></span>
+            <span className="leading-tight">
+              <span className="block text-3xl font-extrabold text-brand-800">{pri(UI.speak)}</span>
+              <span className="block text-base font-semibold text-slate-500"><span>{pri(UI.speakHint)}</span> · {sec(UI.speakHint)}</span>
+            </span>
+            <ChevronRight className="ml-auto mr-1 shrink-0 text-slate-300" aria-hidden="true" />
+          </Link>
+        </div>
       </section>
 
-      {/* Today at a glance */}
+      {/* Today's tally — three counts read like entries in a ledger. */}
       <section className="grid grid-cols-3 gap-3">
-        <Stat icon={CalendarCheck} value={due.length} label={UI.dueToday} />
+        <Stat icon={CalendarCheck} value={due.length} label={UI.dueToday} tone="rose" />
         <Stat icon={Siren} value={unseen} label={UI.navAlerts} to="/anm" alert={unseen > 0} />
         <Stat icon={ClipboardList} value={monthVisits} label={UI.thisMonth} to="/month" />
       </section>
@@ -86,12 +97,14 @@ export default function Home() {
   );
 }
 
-function Stat({ icon: Icon, value, label, to, alert }: { icon: LucideIcon; value: number; label: Label; to?: string; alert?: boolean }) {
+function Stat({ icon: Icon, value, label, to, alert, tone = 'brand' }: { icon: LucideIcon; value: number; label: Label; to?: string; alert?: boolean; tone?: 'brand' | 'rose' }) {
+  const badge = alert ? 'bg-red-100 text-red-600' : tone === 'rose' ? 'bg-rose-50 text-rose-600' : 'bg-brand-50 text-brand-700';
+  const num = alert ? 'text-red-600' : tone === 'rose' ? 'text-rose-700' : 'text-brand-800';
   const body = (
     <>
-      <span className={'icon-badge h-10 w-10 ' + (alert ? 'bg-red-100 text-red-600' : 'bg-brand-50 text-brand-700')}><Icon size={20} aria-hidden="true" /></span>
-      <span className={'mt-2 block text-3xl font-extrabold ' + (alert ? 'text-red-600' : '')}>{value}</span>
-      <span className="block text-sm font-bold leading-tight">{pri(label)}</span>
+      <span className={'icon-badge h-10 w-10 ' + badge}><Icon size={20} aria-hidden="true" /></span>
+      <span className={'mt-2 block border-b-2 border-dotted border-slate-200 pb-1 text-4xl font-extrabold tabular-nums leading-none ' + num}>{value}</span>
+      <span className="mt-2 block text-sm font-bold leading-tight">{pri(label)}</span>
       <span className="block text-xs font-semibold text-slate-500">{sec(label)}</span>
     </>
   );

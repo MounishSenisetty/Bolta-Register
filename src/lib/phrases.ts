@@ -99,6 +99,7 @@ export const KIND: Record<Beneficiary['kind'], Label> = {
 /** Screen labels. */
 export const UI = {
   appName: { hi: 'बोलता रजिस्टर', en: 'Bolta Register' },
+  tagline: { hi: 'आशा बोलती है, रजिस्टर खुद भरता है', en: 'The ASHA speaks, the register fills itself' },
   footer: { hi: 'डेमो: केवल नमूना डेटा', en: 'Demo: sample data only. Not for real patients.' },
   speak: { hi: 'बोलिए', en: 'Speak' },
   todayWork: { hi: 'आज का काम', en: "Today's work" },

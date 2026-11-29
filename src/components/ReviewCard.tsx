@@ -16,7 +16,7 @@ function Tile({ icon: Icon, label, value, danger }: { icon: LucideIcon; label: L
         <Icon size={16} aria-hidden="true" className={danger ? '' : 'text-brand-600'} />{pri(label)}
       </div>
       <div className="text-xs font-semibold opacity-70">{sec(label)}</div>
-      <div className="mt-1 flex items-center justify-center gap-1 text-2xl font-extrabold leading-tight">
+      <div className="mt-1 flex items-center justify-center gap-1 text-2xl font-extrabold tabular-nums leading-tight">
         {value ?? '?'}{danger && <TriangleAlert size={18} aria-label="danger" />}
       </div>
     </div>

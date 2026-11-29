@@ -4,20 +4,56 @@
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-canvas text-ink font-sans antialiased; font-size: 18px; }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-size: 18px;
+    /* A faint paper grain so the "register" surface isn't a flat screen colour. */
+    background-image: radial-gradient(rgba(58, 42, 112, 0.025) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  /* Tabular figures everywhere: health numbers (BP, Hb, counts, dates) line up like a ruled ledger. */
+  body { font-feature-settings: 'tnum' 1, 'lnum' 1; }
   input, select, textarea {
     @apply w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-lg text-ink placeholder:text-slate-400
       focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100;
   }
+  /* One visible, consistent keyboard focus ring for every interactive element. */
+  a:focus-visible, button:focus-visible, [role='button']:focus-visible, [tabindex]:focus-visible {
+    @apply outline-none ring-4 ring-brand-300;
+    border-radius: 1rem;
+  }
 }
 
 @layer components {
-  .card { @apply rounded-3xl bg-white p-4 shadow-soft; }
+  .card { @apply rounded-3xl bg-white p-4 shadow-soft ring-1 ring-ink/[0.04]; }
   .btn { @apply inline-flex items-center justify-center gap-3 rounded-2xl px-5 py-2 min-h-[56px] text-lg font-bold transition active:scale-[0.98] disabled:opacity-50; }
-  .btn-primary { @apply btn bg-brand-600 text-white shadow-lift active:bg-brand-700; }
+  .btn-primary { @apply btn bg-brand-700 text-white shadow-lift active:bg-brand-800; }
   .btn-secondary { @apply btn bg-white text-brand-700 ring-2 ring-inset ring-brand-200 active:bg-brand-50; }
   .btn-danger { @apply btn bg-red-600 text-white active:bg-red-700; }
   .btn-ghost { @apply btn bg-slate-100 text-ink active:bg-slate-200; }
   .chip { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold; }
   .icon-badge { @apply flex shrink-0 items-center justify-center rounded-2xl; }
+}
+
+@layer utilities {
+  /* Ruled register lines — used only on the live entry panel, where "the register fills itself" lives. */
+  .ruled {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 37px,
+      rgba(58, 42, 112, 0.08) 37px,
+      rgba(58, 42, 112, 0.08) 38px
+    );
+  }
+}
+
+/* Honour reduced-motion: no bouncing dots, pulsing sirens, or smooth scroll. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
