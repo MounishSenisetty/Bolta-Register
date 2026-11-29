@@ -38,6 +38,7 @@ export const ASK: Record<AskField, Phrase> = {
   bp: { speak: 'BP कितना था?', show: 'BP kitna tha? / What was the BP?', en: 'What was the BP?' },
   hb: { speak: 'Hb टेस्ट हुआ? कितना था?', show: 'Hb test hua? Kitna tha? / Was Hb tested? What was it?', en: 'Was Hb tested? What was it?' },
   vaccines_given: { speak: 'कौन सा टीका?', show: 'Kaun sa teeka? / Which vaccine?', en: 'Which vaccine was given?' },
+  baby_weight_kg: { speak: 'बच्चे का वज़न कितना है?', show: 'Bachche ka wazan kitna hai? / What is the baby\'s weight?', en: 'What is the baby\'s weight?' },
 };
 
 const ORDINAL_HI = ['पहला', 'दूसरा', 'तीसरा', 'चौथा', 'पाँचवाँ', 'छठा', 'सातवाँ', 'आठवाँ', 'नौवाँ'];
@@ -58,6 +59,10 @@ export const SYMPTOM: Record<Symptom, Label> = {
   fast_breathing: { hi: 'तेज़ साँस', en: 'fast breathing' },
   dizziness: { hi: 'चक्कर', en: 'dizziness' },
   abdominal_pain: { hi: 'पेट दर्द', en: 'abdominal pain' },
+  foul_discharge: { hi: 'बदबूदार स्राव', en: 'foul-smelling discharge' },
+  jaundice: { hi: 'पीलिया (हथेली/तलवे पीले)', en: 'jaundice (yellow palms/soles)' },
+  chest_indrawing: { hi: 'छाती अंदर धँसना', en: 'chest indrawing' },
+  cold_body: { hi: 'शरीर ठंडा', en: 'cold to touch' },
   other: { hi: 'अन्य तकलीफ़', en: 'other problem' },
 };
 
@@ -71,6 +76,10 @@ export const REASON: Record<string, Label> = {
   fits: { hi: 'झटके / दौरा', en: 'Fits (convulsions)' },
   severe_anaemia: { hi: 'गंभीर खून की कमी', en: 'Severe anaemia (Hb below 7)' },
   newborn_danger: { hi: 'नवजात में खतरे के लक्षण', en: 'Newborn danger sign' },
+  postpartum_fever: { hi: 'प्रसव के बाद बुखार', en: 'Fever after delivery' },
+  foul_discharge: { hi: 'बदबूदार स्राव', en: 'Foul-smelling discharge' },
+  low_birth_weight: { hi: 'बच्चे का वज़न 2 किलो से कम', en: 'Baby weight under 2 kg' },
+  newborn_temperature: { hi: 'बच्चा बहुत ठंडा या गर्म', en: 'Baby too cold or too hot' },
 };
 
 export const VISIT_TYPE: Record<VisitType, Label> = {
@@ -155,6 +164,21 @@ export const UI = {
   language: { hi: 'भाषा', en: 'Language' },
   referralFollowUp: { hi: 'PHC रेफरल फॉलो-अप', en: 'PHC referral follow-up' },
   resetDone: { hi: 'डेमो डेटा रीसेट हो गया', en: 'Demo data reset' },
+  baby: { hi: 'बच्चा', en: 'Baby' },
+  babyWeight: { hi: 'बच्चे का वज़न', en: 'Baby weight' },
+  babyTemp: { hi: 'बच्चे का तापमान', en: 'Baby temperature' },
+  babySymptoms: { hi: 'बच्चे के लक्षण', en: 'Baby\'s signs' },
+  vaccineCard: { hi: 'टीकाकरण कार्ड', en: 'Vaccination card' },
+  doseGiven: { hi: 'लग गया', en: 'given' },
+  doseDue: { hi: 'आज', en: 'due' },
+  doseOverdue: { hi: 'बाकी', en: 'overdue' },
+  doseUpcoming: { hi: 'आगे', en: 'upcoming' },
+  pncSchedule: { hi: 'प्रसव के बाद की विज़िट', en: 'PNC home visits' },
+  delivered: { hi: 'प्रसव', en: 'Delivered' },
+  born: { hi: 'जन्म', en: 'Born' },
+  exportMonth: { hi: 'इस महीने की सूची डाउनलोड करें', en: 'Download this month (CSV)' },
+  exportAll: { hi: 'पूरा रजिस्टर डाउनलोड करें', en: 'Download full register (CSV)' },
+  basicMode: { hi: 'बेसिक मोड', en: 'Basic mode: AI key not set, using built-in parser' },
 } satisfies Record<string, Label>;
 
 /** When something is due, the way she would say it: "आज", "2 दिन देर", "10 दिन बाद". */
@@ -176,12 +200,14 @@ export function whichOne(cands: Beneficiary[]): Phrase {
 }
 
 /** "BP 510 बाई 100 सुना। सही है?" */
-export function confirmValue(field: 'bp' | 'hb' | 'pregnancy_month' | 'weight_kg', d: VisitDraft): Phrase {
+export function confirmValue(field: 'bp' | 'hb' | 'pregnancy_month' | 'weight_kg' | 'baby_weight_kg' | 'baby_temp', d: VisitDraft): Phrase {
   const v = {
     bp: [`BP ${d.bp_systolic} बाई ${d.bp_diastolic}`, `BP ${d.bp_systolic}/${d.bp_diastolic}`, `BP ${d.bp_systolic} over ${d.bp_diastolic}`],
     hb: [`Hb ${d.hb}`, `Hb ${d.hb}`, `Hb ${d.hb}`],
     pregnancy_month: [`${d.pregnancy_month} महीना`, `month ${d.pregnancy_month}`, `month ${d.pregnancy_month}`],
     weight_kg: [`वज़न ${d.weight_kg} किलो`, `weight ${d.weight_kg} kg`, `weight ${d.weight_kg} kilos`],
+    baby_weight_kg: [`बच्चे का वज़न ${d.baby_weight_kg} किलो`, `baby weight ${d.baby_weight_kg} kg`, `baby weight ${d.baby_weight_kg} kilos`],
+    baby_temp: [`बच्चे का तापमान ${d.baby_temp}`, `baby temperature ${d.baby_temp}`, `baby temperature ${d.baby_temp}`],
   }[field];
   return { speak: `${v[0]} सुना। सही है?`, show: `${v[1]} suna. Sahi hai? / Heard ${v[1]}. Is that right?`, en: `I heard ${v[2]}. Is that right?` };
 }
@@ -201,6 +227,9 @@ export function buildReadBack(d: VisitDraft, nameHi?: string): Phrase {
   if (d.hb !== null) add(`Hb ${d.hb}`, `Hb ${d.hb}`);
   if (d.weight_kg !== null) add(`वज़न ${d.weight_kg} किलो`, `weight ${d.weight_kg} kg`, `weight ${d.weight_kg} kilos`);
   for (const s of d.symptoms) add(SYMPTOM[s].hi, SYMPTOM[s].en);
+  if (d.baby_weight_kg != null) add(`बच्चे का वज़न ${d.baby_weight_kg} किलो`, `baby ${d.baby_weight_kg} kg`, `baby weight ${d.baby_weight_kg} kilos`);
+  if (d.baby_temp != null) add(`बच्चे का तापमान ${d.baby_temp}`, `baby temp ${d.baby_temp}`, `baby temperature ${d.baby_temp}`);
+  for (const s of d.baby_symptoms ?? []) add(`बच्चे को ${SYMPTOM[s].hi}`, `baby: ${SYMPTOM[s].en}`);
   if (d.medicines.length) add(`दवा ${d.medicines.join(', ')}`, `medicine ${d.medicines.join(', ')}`);
   const vac = d.vaccines_given.filter((v) => v !== 'unknown');
   if (vac.length) add(`टीका ${vac.join(', ')}`, `vaccine ${vac.join(', ')}`);
@@ -217,16 +246,23 @@ export function savedPhrase(nextDue: string | null): Phrase {
   };
 }
 
+/** Why a visit is due, in both languages: "PNC विज़िट (दिन 7)", "टीका (Penta 2, OPV 2)", "फॉलो-अप". */
+export function dueReasonLabel(reason: string, child: boolean): Label {
+  const pncDay = reason.match(/^PNC visit \(day (\d+)\)$/)?.[1];
+  const hi = { 'ANC follow-up': 'फॉलो-अप', 'New registration': 'रजिस्ट्रेशन', 'PNC visit': 'PNC विज़िट', 'Newborn check': 'जाँच', 'Next vaccine': 'टीका',
+    [UI.referralFollowUp.en]: UI.referralFollowUp.hi }[reason]
+    ?? (pncDay ? `PNC विज़िट (दिन ${pncDay})` : child ? (reason ? `टीका (${reason})` : 'टीका') : 'फॉलो-अप');
+  return { hi, en: reason || 'follow-up' };
+}
+
 /** What is due, in Hindi and English: "रेखा के बच्चे का टीका" / "Rekha's baby: Penta 1". */
 export function dueTask(b: Beneficiary, all: Beneficiary[]): Label {
   const parent = b.parentId ? all.find((p) => p.id === b.parentId) : undefined;
   const whoHi = b.kind === 'child' && parent ? `${firstWord(parent.nameHi)} के बच्चे का` : `${firstWord(b.nameHi)} का`;
   const whoEn = b.kind === 'child' && parent ? `${firstWord(parent.name)}'s baby` : firstWord(b.name);
   const reason = b.nextDueReason ?? '';
-  const taskHi = { 'ANC follow-up': 'फॉलो-अप', 'New registration': 'रजिस्ट्रेशन', 'PNC visit': 'PNC विज़िट', 'Newborn check': 'जाँच',
-    [UI.referralFollowUp.en]: UI.referralFollowUp.hi }[reason]
-    ?? (b.kind === 'child' ? 'टीका' : 'फॉलो-अप');
-  return { hi: `${whoHi} ${taskHi}`, en: `${whoEn}: ${reason || 'follow-up'}` };
+  const task = dueReasonLabel(reason, b.kind === 'child');
+  return { hi: `${whoHi} ${task.hi}`, en: `${whoEn}: ${task.en}` };
 }
 
 export const isDue = (b: Beneficiary, today: string) => !!b.nextDueDate && b.nextDueDate <= today;

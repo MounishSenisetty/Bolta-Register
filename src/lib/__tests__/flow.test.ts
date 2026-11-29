@@ -120,7 +120,7 @@ describe('record flow', () => {
   });
 
   it('correction at read-back goes back through extraction', () => {
-    const f = run((u, cur) => (u.startsWith('nahi') ? { ...cur!, bp_systolic: 140, bp_diastolic: 90 } : d({ beneficiary_name: 'Anita', visit_type: 'PNC', bp_systolic: 110, bp_diastolic: 70 })));
+    const f = run((u, cur) => (u.startsWith('nahi') ? { ...cur!, bp_systolic: 140, bp_diastolic: 90 } : d({ beneficiary_name: 'Anita', visit_type: 'PNC', bp_systolic: 110, bp_diastolic: 70, baby_weight_kg: 3 })));
     f.send({ type: 'ANSWER', text: 'Anita ke ghar gayi BP 110 by 70' });
     expect(f.s.step).toBe('CONFIRM');
     f.send({ type: 'ANSWER', text: 'nahi, BP 140 by 90' });

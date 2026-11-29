@@ -5,6 +5,7 @@ import { emptyDraft } from './types';
 import type { SaveRecord } from './flow';
 import { checkDanger } from './danger';
 import { matchName } from './match';
+import { childOf, matchDoses } from './schedule';
 import { seedBeneficiaries } from './seed';
 import { todayISO } from './dates';
 
@@ -91,8 +92,11 @@ export function saveVisit(rec: SaveRecord, now = new Date()): Visit {
     people = [...people, { id: bId, name: d.beneficiary_name, nameHi: d.beneficiary_name, husbandName: '', husbandNameHi: '',
       kind: KIND_FOR[d.visit_type ?? 'ANC'], village: '' }];
   }
+  const person = people.find((b) => b.id === bId);
+  // PNC: the baby is checked with the mother; link the visit so it shows in the baby's history too.
+  const childId = d.visit_type === 'PNC' && person ? childOf(person, people)?.id : undefined;
   const visit: Visit = { ...d, next_due_date: rec.nextDue, id: rec.visitId, beneficiaryId: bId ?? '', createdAt: now.toISOString(),
-    rawUtterances: rec.utterances, confirmed: rec.confirmed, dangerReasons: rec.dangerReasons };
+    rawUtterances: rec.utterances, confirmed: rec.confirmed, dangerReasons: rec.dangerReasons, ...(childId ? { childId } : {}) };
   write(K.v, [...getVisits().filter((v) => v.id !== visit.id), visit]);
 
   if (rec.dangerReasons.length) {
@@ -110,6 +114,11 @@ export function saveVisit(rec: SaveRecord, now = new Date()): Visit {
       nextDueDate: rec.nextDue ?? undefined,
       nextDueReason: rec.nextDueReason ?? undefined,
       highRisk: b.highRisk || rec.dangerReasons.length > 0,
+      // Vaccines: record today's doses on the child's card (names matched to the schedule)
+      ...(d.visit_type === 'immunization' && b.kind === 'child' ? {
+        vaccinesGiven: [...(b.vaccinesGiven ?? []),
+          ...matchDoses(d.vaccines_given, (b.vaccinesGiven ?? []).map((x) => x.name)).map((name) => ({ name, date: todayISO(now) }))],
+      } : {}),
       pregnancyMonth: d.pregnancy_month ?? b.pregnancyMonth,
     }));
   }

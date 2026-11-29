@@ -4,6 +4,8 @@ import { PageTitle } from '../components/BigButton';
 import { formatDateEn, todayISO } from '../lib/dates';
 import type { VisitType } from '../lib/types';
 import { useData } from '../components/useData';
+import { ExportButton } from '../components/ExportButton';
+import { visitsToCsv } from '../lib/csv';
 
 const ORDER: (VisitType | 'unknown')[] = ['ANC', 'PNC', 'newborn', 'immunization', 'other', 'unknown'];
 const ICON: Record<VisitType | 'unknown', LucideIcon> = {
@@ -19,6 +21,7 @@ export default function Month() {
   return (
     <div className="space-y-4">
       <PageTitle icon={<CalendarCheck size={24} />} label={UI.claimHeading} />
+      {mine.length > 0 && <ExportButton label={UI.exportMonth} filename={`bolta-register-${month}.csv`} csv={() => visitsToCsv(mine, beneficiaries)} />}
       {!groups.length && <p className="card text-center text-lg font-semibold text-slate-600">{pri(UI.noVisits)} / {sec(UI.noVisits)}</p>}
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
       {groups.map(({ t, list }) => { const Icon = ICON[t]; return (

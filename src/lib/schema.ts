@@ -2,6 +2,11 @@
 import { z } from 'zod';
 
 const num = z.number().nullable(); // ranges are NOT checked here: "BP 510" must reach the confirm step
+const symptom = z.enum([
+  'swelling_feet', 'swelling_face_hands', 'bleeding', 'severe_headache', 'blurred_vision', 'fits',
+  'fever', 'not_feeding', 'fast_breathing', 'dizziness', 'abdominal_pain',
+  'foul_discharge', 'jaundice', 'chest_indrawing', 'cold_body', 'other',
+]);
 
 export const visitDraftSchema = z.object({
   beneficiary_name: z.string().nullable(),
@@ -11,10 +16,10 @@ export const visitDraftSchema = z.object({
   bp_diastolic: num,
   hb: num,
   weight_kg: num,
-  symptoms: z.array(z.enum([
-    'swelling_feet', 'swelling_face_hands', 'bleeding', 'severe_headache', 'blurred_vision', 'fits',
-    'fever', 'not_feeding', 'fast_breathing', 'dizziness', 'abdominal_pain', 'other',
-  ])),
+  symptoms: z.array(symptom),
+  baby_weight_kg: num,
+  baby_temp: num,
+  baby_symptoms: z.array(symptom),
   medicines: z.array(z.string()),
   vaccines_given: z.array(z.string()),
   next_due_date: z.string().nullable(),

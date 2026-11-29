@@ -64,7 +64,7 @@ describe('demo reset link', () => {
     expect(getVisits()).toHaveLength(1);
     expect(resetDemoFromUrl(new URL('https://bolta-register.vercel.app/record?reset=1'))).toBe(true);
     expect(getVisits()).toEqual([]);
-    expect(getBeneficiaries()).toHaveLength(6);
+    expect(getBeneficiaries()).toHaveLength(7);
     expect(mem.get('br.lang')).toBe(JSON.stringify('en')); // the language choice survives a reset
   });
 });

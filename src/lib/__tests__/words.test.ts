@@ -106,7 +106,7 @@ describe('English mode', () => {
       expect(subText(p)).toContain('सातवाँ महीना');
       expect([pri(UI.speak), sec(UI.speak)]).toEqual(['Speak', 'बोलिए']);
       expect(sayText(P.askVisit)).toBe('Whose home did you visit today? Please tell me.');
-      expect(sayText(buildBriefing(people, today))).toBe("You have 3 tasks today: Sunita: ANC follow-up, Rekha's baby: Penta 1, Pooja: New registration.");
+      expect(sayText(buildBriefing(people, today))).toBe("You have 3 tasks today: Sunita: ANC follow-up, Rekha's baby: OPV 1, Penta 1, Rota 1, fIPV 1, PCV 1, Pooja: New registration.");
     } finally {
       setLanguage('hi');
     }
