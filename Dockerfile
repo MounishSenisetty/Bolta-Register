@@ -2,9 +2,10 @@
 # This is a Vite + React app (not Next.js), so the build produces static files in dist/ plus a small
 # Node server (dist-server/server.js) that serves them and runs the api/* functions.
 #
-# Uses the glibc image, not node:20-alpine: typescript 7 ships a native (Go) compiler whose prebuilt
-# binaries are glibc-only, so `tsc` does not run on Alpine's musl libc.
-FROM node:20
+# Node 22 on glibc (not node:20-alpine):
+#  - the app's deps declare engines node >=22 (@google/genai, vitest), and the server imports @google/genai;
+#  - typescript 7 ships a native (Go) compiler whose prebuilt binaries are glibc-only, so `tsc` needs glibc.
+FROM node:22
 WORKDIR /app
 
 COPY package*.json ./
