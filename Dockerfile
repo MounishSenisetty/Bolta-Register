@@ -1,7 +1,10 @@
 # One command, no keys, no .env file: `docker compose up --build` builds the app and starts it on :3000.
 # This is a Vite + React app (not Next.js), so the build produces static files in dist/ plus a small
 # Node server (dist-server/server.js) that serves them and runs the api/* functions.
-FROM node:20-alpine
+#
+# Uses the glibc image, not node:20-alpine: typescript 7 ships a native (Go) compiler whose prebuilt
+# binaries are glibc-only, so `tsc` does not run on Alpine's musl libc.
+FROM node:20
 WORKDIR /app
 
 COPY package*.json ./
