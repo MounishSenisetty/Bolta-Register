@@ -4,6 +4,7 @@
 // ponytail: two spec states are folded into their neighbours, because they never wait on their own:
 //   CAPTURE_ANSWER = ASK_MISSING (the question waits for her answer), READ_BACK = CONFIRM (the read-back is the confirm question).
 import type { AskField, Beneficiary, VisitDraft, VisitType } from './types';
+import { matchDoses, nextPncVisit, nextVaccines, pncReason } from './schedule';
 import { emptyDraft } from './types';
 import { checkDanger } from './danger';
 import { matchHusband, matchName } from './match';
@@ -13,7 +14,7 @@ import { addDays, suggestedNextDue } from './dates';
 import { ASK, P, buildReadBack, confirmValue, savedPhrase, whichOne, type Phrase } from './phrases';
 
 export type Step = 'IDLE' | 'CAPTURE' | 'EXTRACTING' | 'MATCH_NAME' | 'ASK_MISSING' | 'CONFIRM_VALUE' | 'CONFIRM' | 'SAVED' | 'ALERT';
-type RangeKey = 'bp' | 'hb' | 'pregnancy_month' | 'weight_kg';
+type RangeKey = 'bp' | 'hb' | 'pregnancy_month' | 'weight_kg' | 'baby_weight_kg' | 'baby_temp';
 
 export const MAX_QUESTIONS = 2;
 
@@ -79,8 +80,8 @@ type Out = [FlowState, Effect[]];
 
 const REQUIRED: Record<VisitType, AskField[]> = {
   ANC: ['beneficiary_name', 'pregnancy_month', 'bp', 'hb'],
-  PNC: ['beneficiary_name', 'bp'],
-  newborn: ['beneficiary_name'],
+  PNC: ['beneficiary_name', 'bp', 'baby_weight_kg'],
+  newborn: ['beneficiary_name', 'baby_weight_kg'],
   immunization: ['beneficiary_name', 'vaccines_given'],
   other: ['beneficiary_name'],
 };
@@ -171,14 +172,28 @@ const DUE_REASON: Record<VisitType, string | null> = {
  * The next due date and why. Any danger sign: follow up tomorrow on the PHC referral (overrides the routine date).
  * Otherwise the date she said, or the demo default for the visit type ("suggested").
  */
-export function nextDueFor(d: VisitDraft, today: string): { date: string | null; reason: string | null; suggested: boolean } {
+export function nextDueFor(d: VisitDraft, today: string, person?: Beneficiary): { date: string | null; reason: string | null; suggested: boolean } {
   if (checkDanger(d).length) return { date: addDays(today, 1), reason: REFERRAL_REASON, suggested: true };
+  const none = { date: null, reason: null, suggested: false };
+  if (!d.next_due_date && d.visit_type === 'PNC' && person?.deliveryDate) {
+    // HBNC: the next home-visit day after delivery (day 3, 7, 14, 21, 28, 42)
+    const next = nextPncVisit(person.deliveryDate, today);
+    return next ? { date: next.date, reason: pncReason(next.day), suggested: true } : none;
+  }
+  if (!d.next_due_date && d.visit_type === 'immunization' && person?.dob) {
+    // Vaccine schedule: the next age group still not given, counting today's doses
+    const before = (person.vaccinesGiven ?? []).map((x) => x.name);
+    const next = nextVaccines(person.dob, [...before, ...matchDoses(d.vaccines_given, before)]);
+    if (!next) return none;
+    return { date: next.date > today ? next.date : addDays(today, 1), reason: next.names.join(', '), suggested: true };
+  }
   const date = d.next_due_date ?? suggestedNextDue(d.visit_type, today);
   return { date, reason: date ? DUE_REASON[d.visit_type ?? 'other'] : null, suggested: !d.next_due_date && !!date };
 }
 
 function record(s: FlowState, confirmed: boolean): SaveRecord {
-  const due = confirmed ? nextDueFor(s.draft, s.today) : { date: null, reason: null, suggested: false };
+  const person = s.pool.find((b) => b.id === s.beneficiaryId);
+  const due = confirmed ? nextDueFor(s.draft, s.today, person) : { date: null, reason: null, suggested: false };
   return {
     visitId: s.visitId, beneficiaryId: s.beneficiaryId, newBeneficiary: s.newBeneficiary, draft: s.draft, utterances: s.utterances,
     dangerReasons: checkDanger(s.draft), nextDue: due.date, nextDueReason: due.reason, nextDueSuggested: due.suggested, confirmed,

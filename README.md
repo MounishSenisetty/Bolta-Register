@@ -55,6 +55,23 @@ allow the mic; use the Vercel URL or Wispr Flow (it types, so it needs no mic pe
 5. Record *"Rekha ke bachche ko teeka lagaya"*: the app asks "कौन सा टीका?"
 6. Turn on airplane mode, record a visit (it goes to pending), turn the network back on (it gets processed).
 
+## PNC, newborn care and immunization
+
+- **Vaccine schedule + card:** each child has a birth date; doses follow a demo copy of India's UIP schedule
+  (`src/lib/schedule.ts`: birth, 6/10/14 weeks, 9 and 16–24 months). What she says ("Penta 1", "polio", "rota")
+  is matched to doses; the next due date is the next unfinished age group. People → tap a child → vaccination card.
+- **PNC home visits (HBNC):** each mother has a delivery date; visits follow day 3, 7, 14, 21, 28, 42. People → tap a mother.
+- **Mother + newborn checks:** a PNC visit also records the baby's weight, temperature and signs (the app asks for the
+  weight if missing) and appears in the baby's history.
+- **Extra danger signs (code):** fever or foul discharge after delivery; baby under 2 kg, temperature below 35.5 or
+  from 37.5 °C (°F accepted), yellow palms/soles, chest indrawing, cold to touch, plus the existing newborn signs.
+- **Export:** Month → "Download this month (CSV)", People → "Download full register (CSV)" (opens in Excel with Hindi).
+- Sample data adds **Anita's baby** (5 days old) to the six people in the spec.
+
+Demo: record *"Anita Devi ke ghar gayi, BP 110 by 70, bachche ka temperature 98.4"* → the app asks the baby's weight →
+next due "PNC visit (day 7)". Record *"Rekha ke bachche ko Penta 1, polio, rota, fIPV aur PCV lagaya"* → the
+vaccination card ticks the 6-week doses and the next due becomes the 10-week group.
+
 ## Acceptance checklist (all must pass before the demo)
 
 - [ ] 1. Sunita sentence → asks which Sunita → "Ram Prasad wali" → asks "Hb टेस्ट हुआ? कितना था?" → "9 tha" → read-back → "haan" → HIGH RISK (`high_bp`), ANM alert created, next due date set.

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Activity, Baby, CalendarDays, Droplet, HeartPulse, House, NotebookText, PenLine, Pill, Scale, Syringe, TriangleAlert, User, type LucideIcon } from 'lucide-react';
-import type { AskField, VisitDraft } from '../lib/types';
-import { SYMPTOM, UI, VISIT_TYPE, type Label, pri, sec } from '../lib/phrases';
+import { Activity, Baby, CalendarDays, Droplet, HeartPulse, House, NotebookText, PenLine, Pill, Scale, Syringe, Thermometer, TriangleAlert, User, type LucideIcon } from 'lucide-react';
+import type { AskField, Beneficiary, VisitDraft } from '../lib/types';
+import { nextVaccines } from '../lib/schedule';
+import { SYMPTOM, UI, VISIT_TYPE, type Label, pri, sec, dueReasonLabel } from '../lib/phrases';
 import { formatDateEn, formatDateHi } from '../lib/dates';
 import { REFERRAL_REASON, nextDueFor } from '../lib/flow';
 import { checkDanger } from '../lib/danger';
@@ -40,7 +41,7 @@ function Row({ icon: Icon, label, value, danger }: { icon: LucideIcon; label: La
 }
 
 /** Tap buttons or number inputs for required fields that are still missing after the voice questions. */
-function ManualInput({ field, onSet }: { field: AskField; onSet: (p: Partial<VisitDraft>) => void }) {
+function ManualInput({ field, onSet, vaccines }: { field: AskField; onSet: (p: Partial<VisitDraft>) => void; vaccines: string[] }) {
   const [a, setA] = useState('');
   const [b, setB] = useState('');
   const n = (s: string) => (s.trim() === '' || isNaN(Number(s)) ? null : Number(s));
@@ -56,17 +57,21 @@ function ManualInput({ field, onSet }: { field: AskField; onSet: (p: Partial<Vis
   if (field === 'vaccines_given') {
     return (
       <div className="grid grid-cols-2 gap-2">
-        {VACCINES.map((v) => <button key={v} type="button" className="btn-secondary" onClick={() => onSet({ vaccines_given: [v] })}>{v}</button>)}
+        {vaccines.length > 1 && (
+          <button type="button" className="btn-primary col-span-2" onClick={() => onSet({ vaccines_given: vaccines })}>{vaccines.join(' + ')}</button>
+        )}
+        {vaccines.map((v) => <button key={v} type="button" className="btn-secondary" onClick={() => onSet({ vaccines_given: [v] })}>{v}</button>)}
       </div>
     );
   }
   const save = () => {
     if (field === 'bp' && n(a) !== null && n(b) !== null) onSet({ bp_systolic: n(a), bp_diastolic: n(b) });
     if (field === 'hb' && n(a) !== null) onSet({ hb: n(a) });
+    if (field === 'baby_weight_kg' && n(a) !== null) onSet({ baby_weight_kg: n(a) });
   };
   return (
     <div className="flex items-center gap-2">
-      <input inputMode="decimal" type="number" value={a} onChange={(e) => setA(e.target.value)} aria-label={field === 'bp' ? 'BP systolic' : 'Hb'} placeholder={field === 'bp' ? '120' : '11'} />
+      <input inputMode="decimal" type="number" value={a} onChange={(e) => setA(e.target.value)} aria-label={field === 'bp' ? 'BP systolic' : field === 'hb' ? 'Hb' : 'Baby weight (kg)'} placeholder={field === 'bp' ? '120' : field === 'hb' ? '11' : '2.8'} />
       {field === 'bp' && <><span className="text-2xl font-bold">/</span>
         <input inputMode="numeric" type="number" value={b} onChange={(e) => setB(e.target.value)} aria-label="BP diastolic" placeholder="80" /></>}
       <button type="button" className="btn-primary shrink-0" onClick={save}>{pri(UI.save)}</button>
@@ -76,13 +81,21 @@ function ManualInput({ field, onSet }: { field: AskField; onSet: (p: Partial<Vis
 
 const FIELD_LABEL: Record<AskField, Label> = {
   beneficiary_name: UI.name, pregnancy_month: UI.pregMonth, bp: { hi: 'BP', en: 'Blood pressure' }, hb: { hi: 'Hb', en: 'Haemoglobin' }, vaccines_given: UI.vaccines,
+  baby_weight_kg: { hi: 'बच्चे का वज़न (किलो)', en: 'Baby weight (kg)' },
 };
 
-export function ReviewCard({ draft: d, nameHi, isChild, today, manual, onSet }: {
-  draft: VisitDraft; nameHi?: string; isChild?: boolean; today: string; manual: AskField[]; onSet: (p: Partial<VisitDraft>) => void;
+export function ReviewCard({ draft: d, person, today, manual, onSet }: {
+  draft: VisitDraft; person?: Beneficiary; today: string; manual: AskField[]; onSet: (p: Partial<VisitDraft>) => void;
 }) {
+  const nameHi = person?.nameHi;
+  const isChild = person?.kind === 'child';
   const vac = d.vaccines_given.filter((v) => v !== 'unknown');
-  const due = nextDueFor(d, today); // same rule as the saved record: a danger sign means follow-up tomorrow
+  const due = nextDueFor(d, today, person); // same rule as the saved record (danger -> tomorrow, PNC/vaccine schedules)
+  // Tap choices for "which vaccine": the child's next due group from the schedule, else common ones
+  const dueNow = person?.dob ? nextVaccines(person.dob, (person.vaccinesGiven ?? []).map((x) => x.name))?.names : undefined;
+  const vaccineChoices = dueNow ?? VACCINES;
+  const babyChecks = d.visit_type === 'PNC' || d.visit_type === 'newborn' || d.baby_weight_kg != null || d.baby_temp != null;
+  const babySigns = d.baby_symptoms ?? [];
   const bp = d.bp_systolic !== null || d.bp_diastolic !== null ? `${d.bp_systolic ?? '?'}/${d.bp_diastolic ?? '?'}` : null;
   const danger = checkDanger(d);
   const showMonth = d.visit_type === 'ANC' || d.pregnancy_month !== null;
@@ -104,6 +117,16 @@ export function ReviewCard({ draft: d, nameHi, isChild, today, manual, onSet }: 
         </div>
       )}
       {d.weight_kg !== null && <Row icon={Scale} label={UI.weight} value={`${d.weight_kg} kg`} />}
+      {babyChecks && (
+        <div className="grid grid-cols-2 gap-2 py-3">
+          <Tile icon={Scale} label={UI.babyWeight} value={d.baby_weight_kg != null ? `${d.baby_weight_kg} kg` : null} danger={danger.includes('low_birth_weight')} />
+          <Tile icon={Thermometer} label={UI.babyTemp} value={d.baby_temp != null ? `${d.baby_temp}°${d.baby_temp > 45 ? 'F' : 'C'}` : null} danger={danger.includes('newborn_temperature')} />
+        </div>
+      )}
+      {d.visit_type === 'PNC' && (
+        <Row icon={Baby} label={UI.babySymptoms} value={babySigns.length ? babySigns.map((s) => pri(SYMPTOM[s])).join(', ') : null}
+          danger={danger.includes('newborn_danger')} />
+      )}
       <Row icon={Activity} label={UI.symptoms} value={d.symptoms.length ? d.symptoms.map((s) => pri(SYMPTOM[s])).join(', ') : null}
         danger={d.symptoms.some((s) => danger.includes(s))} />
       <Row icon={Pill} label={UI.medicines} value={d.medicines.join(', ') || null} />
@@ -111,12 +134,14 @@ export function ReviewCard({ draft: d, nameHi, isChild, today, manual, onSet }: 
       <Row icon={CalendarDays} label={UI.nextDue} value={due.date ? <>{formatDateHi(due.date)} / {formatDateEn(due.date)}
         {due.reason === REFERRAL_REASON
           ? <span className="chip ml-2 bg-red-100 text-sm text-red-700">{pri(UI.referralFollowUp)} / {sec(UI.referralFollowUp)}</span>
-          : due.suggested && <span className="chip ml-2 bg-slate-100 text-sm text-slate-600">{pri(UI.suggested)} / {sec(UI.suggested)}</span>}</> : null} />
+          : due.reason
+            ? <span className="chip ml-2 bg-brand-50 text-sm text-brand-800">{pri(dueReasonLabel(due.reason, isChild))}</span>
+            : due.suggested && <span className="chip ml-2 bg-slate-100 text-sm text-slate-600">{pri(UI.suggested)} / {sec(UI.suggested)}</span>}</> : null} />
       {d.notes && <Row icon={NotebookText} label={UI.notes} value={d.notes} />}
       {manual.map((f) => (
         <div key={f} className="space-y-2 py-3">
           <div className="flex items-center gap-2 font-bold"><PenLine size={18} className="text-brand-600" aria-hidden="true" />{pri(FIELD_LABEL[f])} / {sec(FIELD_LABEL[f])}</div>
-          <ManualInput field={f} onSet={onSet} />
+          <ManualInput field={f} onSet={onSet} vaccines={vaccineChoices} />
         </div>
       ))}
     </div>
