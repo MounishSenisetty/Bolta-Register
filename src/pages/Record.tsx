@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, CircleCheck, CloudOff, Hand, Mic, NotebookPen, NotebookTabs, PenLine, RotateCcw, Siren, ThumbsUp, User, Volume2 } from 'lucide-react';
 import { initialFlow, manualFields, reduce, type Effect, type FlowEvent, type FlowState } from '../lib/flow';
-import { P, UI, type Phrase } from '../lib/phrases';
+import { P, UI, type Phrase, pri, sec, sayText, subText } from '../lib/phrases';
 import { todayISO } from '../lib/dates';
 import { addPending, getBeneficiaries, newId, saveVisit } from '../lib/store';
 import { ExtractError, extractVisit, lite } from '../api';
@@ -42,7 +42,7 @@ export default function Record() {
   };
 
   const run = (fx: Effect[]) => {
-    const phrases = fx.flatMap((f) => (f.type === 'say' ? [f.phrase.speak] : []));
+    const phrases = fx.flatMap((f) => (f.type === 'say' ? [sayText(f.phrase)] : []));
     if (phrases.length) {
       const gen = ++voiceGen.current; // a newer prompt cancels the rest of an older one
       phrases.reduce((p, t) => p.then(() => (gen === voiceGen.current ? speak(t) : undefined)), Promise.resolve());
@@ -99,12 +99,12 @@ export default function Record() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 flex items-center gap-2 bg-canvas/95 px-2 py-1 backdrop-blur lg:px-8 lg:py-3">
-        <Link to="/" aria-label={`${UI.back.hi} / ${UI.back.en}`} className="flex h-14 w-14 items-center justify-center rounded-full active:bg-slate-200">
+        <Link to="/" aria-label={`${pri(UI.back)} / ${sec(UI.back)}`} className="flex h-14 w-14 items-center justify-center rounded-full active:bg-slate-200">
           <ArrowLeft size={26} aria-hidden="true" />
         </Link>
         <span className="leading-tight">
-          <span className="block text-xl font-extrabold" lang="hi">{UI.recordTitle.hi}</span>
-          <span className="block text-sm font-semibold text-slate-500">{UI.recordTitle.en}</span>
+          <span className="block text-xl font-extrabold">{pri(UI.recordTitle)}</span>
+          <span className="block text-sm font-semibold text-slate-500">{sec(UI.recordTitle)}</span>
         </span>
       </header>
 
@@ -116,7 +116,7 @@ export default function Record() {
 
         {s.step === 'EXTRACTING' && (
           <Row>
-            <div className="rounded-3xl rounded-tl-lg bg-white px-5 py-4 shadow-soft" role="status" aria-label={UI.thinking.en}>
+            <div className="rounded-3xl rounded-tl-lg bg-white px-5 py-4 shadow-soft" role="status" aria-label={sec(UI.thinking)}>
               <span className="flex gap-1.5">{[0, 150, 300].map((d) => <span key={d} className="h-2.5 w-2.5 animate-bounce rounded-full bg-brand-400" style={{ animationDelay: `${d}ms` }} />)}</span>
             </div>
           </Row>
@@ -126,17 +126,17 @@ export default function Record() {
         {s.step === 'MATCH_NAME' && (
           <Indent>
             {s.candidates.length ? s.pool.filter((b) => s.candidates.includes(b.id)).map((b) => (
-              <BigButton key={b.id} variant="secondary" icon={<User size={20} />} onClick={() => pick(b.id, `${b.husbandNameHi} वाली`)}
-                label={{ hi: `${b.husbandNameHi} वाली`, en: `${b.name}, husband ${b.husbandName}` }} />
+              <BigButton key={b.id} variant="secondary" icon={<User size={20} />} onClick={() => pick(b.id, pri({ hi: `${b.husbandNameHi} वाली`, en: `${b.husbandName}'s wife` }))}
+                label={{ hi: `${b.husbandNameHi} वाली`, en: `${b.husbandName}'s wife (${b.name})` }} />
             )) : <YesNo onAnswer={answer} />}
           </Indent>
         )}
         {s.step === 'CONFIRM_VALUE' && <Indent><YesNo onAnswer={answer} /></Indent>}
         {s.step === 'ASK_MISSING' && s.askField === 'beneficiary_name' && (
           <Indent>
-            <p className="px-1 text-base font-bold text-slate-600">{UI.pickPerson.hi} / {UI.pickPerson.en}</p>
+            <p className="px-1 text-base font-bold text-slate-600">{pri(UI.pickPerson)} / {sec(UI.pickPerson)}</p>
             {getBeneficiaries().map((b) => (
-              <BigButton key={b.id} variant="secondary" icon={<User size={20} />} onClick={() => pick(b.id, b.nameHi)}
+              <BigButton key={b.id} variant="secondary" icon={<User size={20} />} onClick={() => pick(b.id, pri({ hi: b.nameHi, en: b.name }))}
                 label={{ hi: b.nameHi, en: `${b.name}${b.husbandName ? ', ' + b.husbandName : ''}` }} />
             ))}
           </Indent>
@@ -178,8 +178,8 @@ export default function Record() {
         <div className="mb-3 flex items-center gap-3 px-1">
           <span className="icon-badge h-11 w-11 bg-brand-100 text-brand-700"><NotebookTabs size={22} aria-hidden="true" /></span>
           <span className="leading-tight">
-            <span className="block text-xl font-extrabold" lang="hi">{UI.registerEntry.hi}</span>
-            <span className="block text-sm font-semibold text-slate-500">{UI.registerEntry.en}</span>
+            <span className="block text-xl font-extrabold">{pri(UI.registerEntry)}</span>
+            <span className="block text-sm font-semibold text-slate-500">{sec(UI.registerEntry)}</span>
           </span>
         </div>
         {s.utterances.length || s.step === 'CONFIRM' || finished ? (
@@ -187,7 +187,7 @@ export default function Record() {
             onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
         ) : (
           <p className="card border-2 border-dashed border-slate-200 text-center text-lg font-semibold text-slate-500 shadow-none">
-            <span lang="hi">{UI.fillsLive.hi}</span><span className="block text-base font-medium">{UI.fillsLive.en}</span>
+            <span>{pri(UI.fillsLive)}</span><span className="block text-base font-medium">{sec(UI.fillsLive)}</span>
           </p>
         )}
       </aside>
@@ -209,7 +209,7 @@ function Bubble({ m }: { m: Msg }) {
   if (m.who === 'me') {
     return (
       <div className="flex justify-end">
-        <p className="max-w-[85%] rounded-3xl rounded-tr-lg bg-brand-600 px-4 py-3 text-lg font-semibold text-white shadow-soft" lang="hi">{m.text}</p>
+        <p className="max-w-[85%] rounded-3xl rounded-tr-lg bg-brand-600 px-4 py-3 text-lg font-semibold text-white shadow-soft">{m.text}</p>
       </div>
     );
   }
@@ -217,8 +217,8 @@ function Bubble({ m }: { m: Msg }) {
   if (m.who === 'notice') {
     return (
       <div className="flex justify-center">
-        <p className="flex items-center gap-2 rounded-full bg-amber-50 px-4 py-2 text-base font-bold text-amber-900 ring-1 ring-amber-200" lang="hi">
-          <RotateCcw size={18} aria-hidden="true" />{m.phrase.speak}
+        <p className="flex items-center gap-2 rounded-full bg-amber-50 px-4 py-2 text-base font-bold text-amber-900 ring-1 ring-amber-200">
+          <RotateCcw size={18} aria-hidden="true" />{sayText(m.phrase)}
         </p>
       </div>
     );
@@ -228,14 +228,14 @@ function Bubble({ m }: { m: Msg }) {
   return (
     <Row>
       {/* The whole bubble is the replay button: a big, easy target. */}
-      <button type="button" onClick={() => speak(m.phrase.speak)} aria-label={`${UI.playAgain.en}: ${m.phrase.show}`}
+      <button type="button" onClick={() => speak(sayText(m.phrase))} aria-label={`${UI.playAgain.en}: ${m.phrase.en}`}
         className={'max-w-[85%] rounded-3xl rounded-tl-lg px-4 py-3 text-left shadow-soft active:scale-[0.99] ' +
           (done ? 'bg-green-50 ring-2 ring-green-500' : queued ? 'bg-amber-50 ring-1 ring-amber-200' : 'bg-white')}>
         {done && <CircleCheck size={40} className="mb-1 text-green-600" aria-hidden="true" />}
         {queued && <CloudOff size={28} className="mb-1 text-amber-700" aria-hidden="true" />}
-        <span className="block text-xl font-bold leading-snug" lang="hi">{m.phrase.speak}</span>
+        <span className="block text-xl font-bold leading-snug">{sayText(m.phrase)}</span>
         <span className="mt-1 flex items-end justify-between gap-3">
-          <span className="text-sm text-slate-500">{m.phrase.show}</span>
+          <span className="text-sm text-slate-500">{subText(m.phrase)}</span>
           <Volume2 size={18} className="shrink-0 text-brand-500" aria-hidden="true" />
         </span>
       </button>

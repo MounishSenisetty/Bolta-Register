@@ -81,3 +81,20 @@ describe('dueWhen', () => {
     expect(dueWhen('2026-12-08', today)).toMatchObject({ hi: '10 दिन बाद' });
   });
 });
+
+describe('English mode', () => {
+  it('speaks and shows English, keeps Hindi underneath', async () => {
+    const { setLanguage, buildReadBack, sayText, subText, pri, sec, UI, P } = await import('../phrases');
+    setLanguage('en');
+    try {
+      const p = buildReadBack({ ...emptyDraft(), beneficiary_name: 'Sunita Devi', pregnancy_month: 7, bp_systolic: 150, bp_diastolic: 100, hb: 9 }, 'सुनीता देवी');
+      expect(sayText(p)).toBe('Sunita Devi, 7th month, BP 150 over 100, Hb 9. Is this correct?');
+      expect(subText(p)).toContain('सातवाँ महीना');
+      expect([pri(UI.speak), sec(UI.speak)]).toEqual(['Speak', 'बोलिए']);
+      expect(sayText(P.askVisit)).toBe('Whose home did you visit today? Please tell me.');
+      expect(sayText(buildBriefing(people, today))).toBe("You have 3 tasks today: Sunita: ANC follow-up, Rekha's baby: Penta 1, Pooja: New registration.");
+    } finally {
+      setLanguage('hi');
+    }
+  });
+});

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { CalendarCheck, House, Mic, NotebookPen, Send, Siren, Users, VolumeX, X, type LucideIcon } from 'lucide-react';
-import { P, UI, type Label } from './lib/phrases';
+import { P, UI, type Label, pri, sec, sayText, subText } from './lib/phrases';
 import { useData } from './components/useData';
 import { NO_HINDI_VOICE_EVENT, speak } from './voice/speak';
-import { processPending } from './lib/store';
+import { getLang, processPending, setLang } from './lib/store';
 import { ExtractError, extractVisit } from './api';
 import { Footer } from './components/Footer';
 import Home from './pages/Home';
@@ -28,7 +28,7 @@ export default function App() {
   useEffect(() => {
     const flush = async () => {
       const sent = await processPending(extractVisit, (e) => e instanceof ExtractError && e.retry);
-      if (sent) { setSentNotice(true); speak(P.pendingDone.speak); }
+      if (sent) { setSentNotice(true); speak(sayText(P.pendingDone)); }
     };
     flush();
     window.addEventListener('online', flush);
@@ -40,20 +40,21 @@ export default function App() {
     <Sidebar />
     <div className={'mx-auto flex min-h-screen w-full max-w-2xl flex-col lg:max-w-none lg:flex-1 ' + (onRecord ? '' : 'pb-28 lg:pb-0')}>
       {!onRecord && (
-        <header className="flex items-center gap-3 px-4 pb-1 pt-3 lg:hidden">
+        <header className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 lg:hidden">
           <Link to="/" className="flex min-h-[56px] items-center gap-3">
             <span className="icon-badge h-11 w-11 bg-brand-600 text-white shadow-lift"><NotebookPen size={22} /></span>
             <span className="leading-tight">
-              <span className="block text-xl font-extrabold" lang="hi">{UI.appName.hi}</span>
-              <span className="block text-sm font-semibold text-slate-500">{UI.appName.en}</span>
+              <span className="block text-xl font-extrabold">{pri(UI.appName)}</span>
+              <span className="block text-sm font-semibold text-slate-500">{sec(UI.appName)}</span>
             </span>
           </Link>
+          <LangToggle />
         </header>
       )}
-      {noVoice && <Banner icon={VolumeX} tone="amber" onClose={() => setNoVoice(false)}>{P.noHindiVoice.show}</Banner>}
+      {noVoice && <Banner icon={VolumeX} tone="amber" onClose={() => setNoVoice(false)}>{P.noHindiVoice.speak} / {P.noHindiVoice.en}</Banner>}
       {sentNotice && (
         <Banner icon={Send} tone="green" onClose={() => setSentNotice(false)}>
-          <span lang="hi">{P.pendingDone.speak}</span> <span className="font-normal">{P.pendingDone.show}</span>
+          <span>{sayText(P.pendingDone)}</span> <span className="font-normal">{subText(P.pendingDone)}</span>
         </Banner>
       )}
       <main className={onRecord ? 'flex flex-1 flex-col' : 'mx-auto w-full max-w-6xl flex-1 px-4 py-3 lg:px-10 lg:py-8'}>
@@ -81,25 +82,46 @@ function Sidebar() {
       <Link to="/" className="mb-4 flex items-center gap-3 px-2">
         <span className="icon-badge h-12 w-12 bg-brand-600 text-white shadow-lift"><NotebookPen size={24} /></span>
         <span className="leading-tight">
-          <span className="block text-2xl font-extrabold" lang="hi">{UI.appName.hi}</span>
-          <span className="block text-sm font-semibold text-slate-500">{UI.appName.en}</span>
+          <span className="block text-2xl font-extrabold">{pri(UI.appName)}</span>
+          <span className="block text-sm font-semibold text-slate-500">{sec(UI.appName)}</span>
         </span>
       </Link>
       <Link to="/record" className="btn-primary mb-4 justify-start gap-4 px-4 text-xl">
         <span className="icon-badge h-10 w-10 rounded-full bg-white/20"><Mic size={22} aria-hidden="true" /></span>
-        <span className="leading-tight"><span className="block" lang="hi">{UI.speak.hi}</span><span className="block text-sm opacity-80">{UI.speak.en}</span></span>
+        <span className="leading-tight"><span className="block">{pri(UI.speak)}</span><span className="block text-sm opacity-80">{sec(UI.speak)}</span></span>
       </Link>
       <nav aria-label="Main" className="flex flex-col gap-1">
         {TABS.filter((t) => t.to !== '/record').map(({ to, icon: Icon, label }) => (
           <NavLink key={to} to={to} end className={({ isActive }) =>
             'flex min-h-[56px] items-center gap-3 rounded-2xl px-3 font-bold ' + (isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50')}>
             <Icon size={22} aria-hidden="true" />
-            <span className="flex-1 leading-tight"><span className="block text-lg" lang="hi">{label.hi}</span><span className="block text-xs font-semibold opacity-75">{label.en}</span></span>
+            <span className="flex-1 leading-tight"><span className="block text-lg">{pri(label)}</span><span className="block text-xs font-semibold opacity-75">{sec(label)}</span></span>
             {to === '/anm' && unseen > 0 && <span className="min-w-[1.75rem] rounded-full bg-red-600 px-2 text-center text-sm text-white">{unseen}</span>}
           </NavLink>
         ))}
       </nav>
+      <div className="mt-auto px-2">
+        <p className="mb-2 text-sm font-semibold text-slate-500">{pri(UI.language)} / {sec(UI.language)}</p>
+        <LangToggle />
+      </div>
     </aside>
+  );
+}
+
+/** हिंदी | English. The chosen language becomes the big line (and the voice); the other stays underneath.
+ *  ponytail: switching reloads the page, so every screen, phrase and voice changes at once with no extra state. */
+function LangToggle() {
+  const current = getLang();
+  const choose = (l: 'hi' | 'en') => { if (l !== current) { setLang(l); window.location.reload(); } };
+  return (
+    <div role="group" aria-label="Language / भाषा" className="flex rounded-full bg-slate-100 p-1 text-base font-bold">
+      {([['hi', 'हिंदी'], ['en', 'English']] as const).map(([l, label]) => (
+        <button key={l} type="button" onClick={() => choose(l)} aria-pressed={current === l}
+          className={'min-h-[56px] rounded-full px-4 ' + (current === l ? 'bg-white text-brand-700 shadow-soft' : 'text-slate-500')}>
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -135,8 +157,8 @@ function BottomNav() {
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-600 text-white shadow-lift ring-4 ring-white">
                   <Icon size={30} aria-hidden="true" />
                 </span>
-                <span lang="hi">{label.hi}</span>
-                <span className="text-xs font-semibold opacity-75">{label.en}</span>
+                <span>{pri(label)}</span>
+                <span className="text-xs font-semibold opacity-75">{sec(label)}</span>
               </Link>
             ) : (
               <NavLink to={to} end className={({ isActive }) =>
@@ -147,8 +169,8 @@ function BottomNav() {
                     <span className={'flex h-8 w-14 items-center justify-center rounded-full ' + (isActive ? 'bg-brand-100' : '')}>
                       <Icon size={22} aria-hidden="true" />
                     </span>
-                    <span lang="hi">{label.hi}</span>
-                    <span className="text-xs font-semibold opacity-75">{label.en}</span>
+                    <span>{pri(label)}</span>
+                    <span className="text-xs font-semibold opacity-75">{sec(label)}</span>
                     {to === '/anm' && unseen > 0 && (
                       <span className="absolute right-2 top-1 min-w-[1.5rem] rounded-full bg-red-600 px-1.5 text-center text-sm text-white ring-2 ring-white">{unseen}</span>
                     )}

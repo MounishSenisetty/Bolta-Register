@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { RotateCcw, TriangleAlert, Users } from 'lucide-react';
-import { REASON, UI, VISIT_TYPE } from '../lib/phrases';
+import { REASON, UI, VISIT_TYPE, pri, sec } from '../lib/phrases';
 import { formatDateEn, todayISO } from '../lib/dates';
 import { resetDemo } from '../lib/store';
 import { BigButton, PageTitle } from '../components/BigButton';
@@ -11,7 +11,7 @@ export default function Beneficiaries() {
   const { beneficiaries, visits } = useData();
   const [open, setOpen] = useState<string | null>(null);
 
-  const reset = () => { if (window.confirm(`${UI.resetConfirm.hi}\n${UI.resetConfirm.en}`)) resetDemo(); };
+  const reset = () => { if (window.confirm(`${pri(UI.resetConfirm)}\n${sec(UI.resetConfirm)}`)) resetDemo(); };
 
   return (
     <div className="space-y-4">
@@ -23,27 +23,27 @@ export default function Beneficiaries() {
             {visits.filter((v) => v.beneficiaryId === b.id).sort((x, y) => y.createdAt.localeCompare(x.createdAt)).map((v) => (
               <li key={v.id} className="rounded-2xl bg-slate-50 p-3 text-base ring-1 ring-slate-200">
                 <div className="font-bold">
-                  {formatDateEn(v.createdAt.slice(0, 10))} · {v.visit_type ? `${VISIT_TYPE[v.visit_type].hi} / ${VISIT_TYPE[v.visit_type].en}` : '—'}
-                  {!v.confirmed && <span className="chip ml-2 bg-amber-100 text-amber-900">{UI.unconfirmed.hi} / {UI.unconfirmed.en}</span>}
+                  {formatDateEn(v.createdAt.slice(0, 10))} · {v.visit_type ? `${pri(VISIT_TYPE[v.visit_type])} / ${sec(VISIT_TYPE[v.visit_type])}` : '—'}
+                  {!v.confirmed && <span className="chip ml-2 bg-amber-100 text-amber-900">{pri(UI.unconfirmed)} / {sec(UI.unconfirmed)}</span>}
                 </div>
                 <div>
                   {v.bp_systolic !== null && `BP ${v.bp_systolic}/${v.bp_diastolic ?? '?'} · `}
                   {v.hb !== null && `Hb ${v.hb} · `}
-                  {v.pregnancy_month !== null && `${v.pregnancy_month} ${UI.pregMonth.hi} · `}
+                  {v.pregnancy_month !== null && `${v.pregnancy_month} ${pri(UI.pregMonth)} · `}
                   {v.vaccines_given.filter((x) => x !== 'unknown').join(', ')}
                 </div>
                 {v.dangerReasons.length > 0 && (
-                  <div className="mt-1 flex items-center gap-1 font-bold text-red-700"><TriangleAlert size={16} aria-hidden="true" />{v.dangerReasons.map((r) => REASON[r]?.hi ?? r).join(', ')}</div>
+                  <div className="mt-1 flex items-center gap-1 font-bold text-red-700"><TriangleAlert size={16} aria-hidden="true" />{v.dangerReasons.map((r) => (REASON[r] ? pri(REASON[r]) : r)).join(', ')}</div>
                 )}
               </li>
             ))}
-            {!visits.some((v) => v.beneficiaryId === b.id) && <li className="text-base text-slate-600">{UI.noVisits.hi} / {UI.noVisits.en}</li>}
+            {!visits.some((v) => v.beneficiaryId === b.id) && <li className="text-base text-slate-600">{pri(UI.noVisits)} / {sec(UI.noVisits)}</li>}
           </ul>
         )}
       </BeneficiaryList>
       <div className="space-y-1">
         <BigButton icon={<RotateCcw size={20} />} variant="ghost" onClick={reset} label={UI.reset} className="md:w-auto" />
-        <p className="px-1 text-sm font-semibold text-slate-500"><span lang="hi">{UI.resetDaily.hi}</span> · {UI.resetDaily.en}</p>
+        <p className="px-1 text-sm font-semibold text-slate-500"><span>{pri(UI.resetDaily)}</span> · {sec(UI.resetDaily)}</p>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { CalendarDays, ChevronDown, TriangleAlert } from 'lucide-react';
 import type { Beneficiary, Visit } from '../lib/types';
-import { KIND, UI, dueTask, dueWhen } from '../lib/phrases';
+import { KIND, UI, dueTask, dueWhen, pri, sec } from '../lib/phrases';
 import { formatDateEn } from '../lib/dates';
 import { Avatar } from './BigButton';
 
@@ -19,34 +19,35 @@ export function BeneficiaryList({ people, all, visits, today, onTap, children, c
         const last = lastVisit(b, visits);
         const when = b.nextDueDate ? dueWhen(b.nextDueDate, today) : null;
         const task = dueTask(b, all);
+        const nm = { hi: b.nameHi, en: b.name };
         const chip = !when ? '' : when.late ? 'bg-red-600 text-white' : when.hi === 'आज' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700';
         return (
           <li key={b.id} className={'card ' + (b.highRisk ? 'ring-2 ring-red-300' : '')}>
             <button type="button" className="flex w-full items-start gap-3 text-left" onClick={() => onTap?.(b)} disabled={!onTap}>
-              <Avatar name={b.nameHi} tone={b.highRisk ? 'red' : 'brand'} />
+              <Avatar name={pri(nm)} tone={b.highRisk ? 'red' : 'brand'} />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2">
-                  <span className="text-xl font-extrabold" lang="hi">{b.nameHi}</span>
-                  <span className="text-base font-semibold text-slate-500">{b.name}</span>
+                  <span className="text-xl font-extrabold">{pri(nm)}</span>
+                  <span className="text-base font-semibold text-slate-500">{sec(nm)}</span>
                 </span>
                 <span className="mt-0.5 block text-base text-slate-600">
-                  {KIND[b.kind].hi} / {KIND[b.kind].en}
-                  {b.husbandName && b.kind !== 'child' && <> · <span lang="hi">{b.husbandNameHi}</span></>}
+                  {pri(KIND[b.kind])} / {sec(KIND[b.kind])}
+                  {b.husbandName && b.kind !== 'child' && <> · {pri({ hi: b.husbandNameHi, en: b.husbandName })}</>}
                 </span>
                 {b.highRisk && (
-                  <span className="chip mt-2 bg-red-100 text-red-700"><TriangleAlert size={16} aria-hidden="true" />{UI.highRisk.hi} / {UI.highRisk.en}</span>
+                  <span className="chip mt-2 bg-red-100 text-red-700"><TriangleAlert size={16} aria-hidden="true" />{pri(UI.highRisk)} / {sec(UI.highRisk)}</span>
                 )}
                 {b.nextDueDate && when && (
                   <span className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50 p-2">
-                    <span className={'chip shrink-0 text-base ' + chip}><CalendarDays size={16} aria-hidden="true" />{when.hi}</span>
+                    <span className={'chip shrink-0 text-base ' + chip}><CalendarDays size={16} aria-hidden="true" />{pri(when)}</span>
                     <span className="min-w-[10rem] flex-1 leading-tight">
-                      <span className="block text-lg font-bold" lang="hi">{task.hi}</span>
-                      <span className="block text-sm font-semibold text-slate-500">{when.en} · {task.en}</span>
+                      <span className="block text-lg font-bold">{pri(task)}</span>
+                      <span className="block text-sm font-semibold text-slate-500">{sec(when)} · {sec(task)}</span>
                     </span>
                   </span>
                 )}
                 {last && (
-                  <span className="mt-2 block text-sm font-semibold text-slate-500">{UI.lastVisit.hi} / {UI.lastVisit.en}: {formatDateEn(last.createdAt.slice(0, 10))}</span>
+                  <span className="mt-2 block text-sm font-semibold text-slate-500">{pri(UI.lastVisit)} / {sec(UI.lastVisit)}: {formatDateEn(last.createdAt.slice(0, 10))}</span>
                 )}
               </span>
               {onTap && <ChevronDown className="mt-3 shrink-0 text-slate-400" aria-hidden="true" />}
