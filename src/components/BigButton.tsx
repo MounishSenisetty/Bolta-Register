@@ -1,3 +1,4 @@
+import { pri, sec } from '../lib/phrases';
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { Label } from '../lib/phrases';
@@ -6,8 +7,8 @@ import type { Label } from '../lib/phrases';
 export function Bi({ label, className = '' }: { label: Label; className?: string }) {
   return (
     <span className={'flex flex-col leading-tight ' + className}>
-      <span lang="hi">{label.hi}</span>
-      <span className="text-[0.78em] font-semibold opacity-75">{label.en}</span>
+      <span>{pri(label)}</span>
+      <span className="text-[0.78em] font-semibold opacity-75">{sec(label)}</span>
     </span>
   );
 }
@@ -53,8 +54,8 @@ export function PageTitle({ icon, label, tone = 'brand' }: { icon: ReactNode; la
     <h1 className="flex items-center gap-3 px-1">
       <span className={'icon-badge h-12 w-12 ' + (tone === 'red' ? 'bg-red-100 text-red-600' : 'bg-brand-100 text-brand-700')}>{icon}</span>
       <span className="leading-tight">
-        <span className="block text-2xl font-extrabold" lang="hi">{label.hi}</span>
-        <span className="block text-base font-semibold text-slate-500">{label.en}</span>
+        <span className="block text-2xl font-extrabold">{pri(label)}</span>
+        <span className="block text-base font-semibold text-slate-500">{sec(label)}</span>
       </span>
     </h1>
   );

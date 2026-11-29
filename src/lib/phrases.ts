@@ -1,36 +1,50 @@
 // Every user-facing sentence lives here.
-// Phrase: `speak` is Devanagari (Hindi TTS mispronounces Roman Hindi); `show` is Roman Hindi + English for the screen.
-// Label: short screen text, Hindi on top, English underneath.
+// Phrase: `speak` is Devanagari (Hindi TTS mispronounces Roman Hindi); `show` is Roman Hindi + English for the screen;
+// `en` is the plain English sentence, shown and spoken when the app is set to English.
+// Label: short screen text in Hindi and English. Render with pri() (big line) and sec() (small line underneath).
 import type { AskField, Beneficiary, Symptom, VisitDraft, VisitType } from './types';
 import { daysBetween, formatDateEn, formatDateHi } from './dates';
 
-export interface Phrase { speak: string; show: string }
+export interface Phrase { speak: string; show: string; en: string }
 export interface Label { hi: string; en: string }
 
+/** App language: which one is the big line. Hindi is the default; the other language always stays underneath. */
+export type Lang = 'hi' | 'en';
+let LANG: Lang = 'hi';
+export const setLanguage = (l: Lang) => { LANG = l; };
+export const getLanguage = () => LANG;
+
+/** Big line / small line of a label in the chosen language. */
+export const pri = (l: Label) => (LANG === 'en' ? l.en : l.hi);
+export const sec = (l: Label) => (LANG === 'en' ? l.hi : l.en);
+/** What to show big and speak for a phrase, and the smaller line under it. */
+export const sayText = (p: Phrase) => (LANG === 'en' ? p.en : p.speak);
+export const subText = (p: Phrase) => (LANG === 'en' ? p.speak : p.show);
+
 export const P = {
-  askVisit: { speak: 'बोलिए, आज किस घर गईं?', show: 'Boliye, aaj kis ghar gayin? / Speak: whose home did you visit today?' },
-  unclear: { speak: 'आवाज़ साफ़ नहीं आई, एक बार फिर बोलिए।', show: 'Awaaz saaf nahi aayi, ek baar phir boliye. / Not clear, please say it again.' },
-  queued: { speak: 'नेटवर्क आने पर भेजेंगे।', show: 'Network aane par bhejenge. / Saved offline; will send when the network is back.' },
-  pendingDone: { speak: 'बाकी रिकॉर्ड भेज दिए गए।', show: 'Baaki record bhej diye gaye. / Pending records have been sent.' },
-  newRegistration: { speak: 'ये नाम रजिस्टर में नहीं है। नया रजिस्ट्रेशन करें?', show: 'Naya registration karein? / Name not found. Register a new person?' },
-  whatToChange: { speak: 'क्या बदलना है? बोलिए।', show: 'Kya badalna hai? Boliye. / What should change? Say it.' },
-  highRisk: { speak: 'ये हाई-रिस्क केस है। आज ही PHC रेफर करें।', show: 'Ye high-risk case hai. Aaj hi PHC refer karein. / HIGH RISK: refer to PHC today.' },
-  noHindiVoice: { speak: '', show: 'हिंदी आवाज़ उपलब्ध नहीं / No Hindi voice on this device' },
+  askVisit: { speak: 'बोलिए, आज किस घर गईं?', show: 'Boliye, aaj kis ghar gayin? / Speak: whose home did you visit today?', en: 'Whose home did you visit today? Please tell me.' },
+  unclear: { speak: 'आवाज़ साफ़ नहीं आई, एक बार फिर बोलिए।', show: 'Awaaz saaf nahi aayi, ek baar phir boliye. / Not clear, please say it again.', en: 'Sorry, that was not clear. Please say it again.' },
+  queued: { speak: 'नेटवर्क आने पर भेजेंगे।', show: 'Network aane par bhejenge. / Saved offline; will send when the network is back.', en: 'No network. It will be sent when the network is back.' },
+  pendingDone: { speak: 'बाकी रिकॉर्ड भेज दिए गए।', show: 'Baaki record bhej diye gaye. / Pending records have been sent.', en: 'The pending records have been sent.' },
+  newRegistration: { speak: 'ये नाम रजिस्टर में नहीं है। नया रजिस्ट्रेशन करें?', show: 'Naya registration karein? / Name not found. Register a new person?', en: 'This name is not in the register. Register a new person?' },
+  whatToChange: { speak: 'क्या बदलना है? बोलिए।', show: 'Kya badalna hai? Boliye. / What should change? Say it.', en: 'What should I change? Please say it.' },
+  highRisk: { speak: 'ये हाई-रिस्क केस है। आज ही PHC रेफर करें।', show: 'Ye high-risk case hai. Aaj hi PHC refer karein. / HIGH RISK: refer to PHC today.', en: 'This is a high-risk case. Refer to the PHC today.' },
+  noHindiVoice: { speak: 'हिंदी आवाज़ उपलब्ध नहीं', show: 'No Hindi voice on this device', en: 'No Hindi voice on this device' },
 } satisfies Record<string, Phrase>;
 
 export const ASK: Record<AskField, Phrase> = {
-  beneficiary_name: { speak: 'किसके घर गईं? नाम बताइए।', show: 'Kiske ghar gayin? Naam bataiye. / Whose home? Say the name.' },
-  pregnancy_month: { speak: 'कौन सा महीना चल रहा है?', show: 'Kaun sa mahina chal raha hai? / Which month of pregnancy?' },
-  bp: { speak: 'BP कितना था?', show: 'BP kitna tha? / What was the BP?' },
-  hb: { speak: 'Hb टेस्ट हुआ? कितना था?', show: 'Hb test hua? Kitna tha? / Was Hb tested? What was it?' },
-  vaccines_given: { speak: 'कौन सा टीका?', show: 'Kaun sa teeka? / Which vaccine?' },
+  beneficiary_name: { speak: 'किसके घर गईं? नाम बताइए।', show: 'Kiske ghar gayin? Naam bataiye. / Whose home? Say the name.', en: 'Whose home did you visit? Please say the name.' },
+  pregnancy_month: { speak: 'कौन सा महीना चल रहा है?', show: 'Kaun sa mahina chal raha hai? / Which month of pregnancy?', en: 'Which month of pregnancy is it?' },
+  bp: { speak: 'BP कितना था?', show: 'BP kitna tha? / What was the BP?', en: 'What was the BP?' },
+  hb: { speak: 'Hb टेस्ट हुआ? कितना था?', show: 'Hb test hua? Kitna tha? / Was Hb tested? What was it?', en: 'Was Hb tested? What was it?' },
+  vaccines_given: { speak: 'कौन सा टीका?', show: 'Kaun sa teeka? / Which vaccine?', en: 'Which vaccine was given?' },
 };
 
 const ORDINAL_HI = ['पहला', 'दूसरा', 'तीसरा', 'चौथा', 'पाँचवाँ', 'छठा', 'सातवाँ', 'आठवाँ', 'नौवाँ'];
 const ORDINAL_EN = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 const COUNT_HI = ['कोई', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ', 'दस'];
 const countHi = (n: number) => COUNT_HI[n] ?? String(n);
-const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+const firstWord = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 export const SYMPTOM: Record<Symptom, Label> = {
   swelling_feet: { hi: 'पैरों में सूजन', en: 'swelling of feet' },
@@ -138,6 +152,7 @@ export const UI = {
   allCaughtUp: { hi: 'सब काम पूरे', en: 'All caught up' },
   registerEntry: { hi: 'रजिस्टर', en: 'Register entry' },
   fillsLive: { hi: 'जैसे-जैसे बोलेंगी, यहाँ भरता जाएगा', en: 'Fills in as she speaks' },
+  language: { hi: 'भाषा', en: 'Language' },
 } satisfies Record<string, Label>;
 
 /** When something is due, the way she would say it: "आज", "2 दिन देर", "10 दिन बाद". */
@@ -150,58 +165,61 @@ export function dueWhen(due: string, today: string): Label & { late: boolean } {
 
 /** "दो सुनीता हैं। राम प्रसाद वाली या मोहन लाल वाली?" */
 export function whichOne(cands: Beneficiary[]): Phrase {
-  const nameHi = first(cands[0]?.nameHi ?? ''), name = first(cands[0]?.name ?? '');
+  const nameHi = firstWord(cands[0]?.nameHi ?? ''), name = firstWord(cands[0]?.name ?? '');
   return {
     speak: `${countHi(cands.length)} ${nameHi} हैं। ${cands.map((c) => `${c.husbandNameHi} वाली`).join(' या ')}?`,
     show: `${cands.length} ${name} hain. ${cands.map((c) => `${c.husbandName} wali`).join(' ya ')}? / Which one?`,
+    en: `There are ${cands.length} ${name}s. ${cands.map((c) => `${c.husbandName}'s wife`).join(' or ')}?`,
   };
 }
 
 /** "BP 510 बाई 100 सुना। सही है?" */
 export function confirmValue(field: 'bp' | 'hb' | 'pregnancy_month' | 'weight_kg', d: VisitDraft): Phrase {
   const v = {
-    bp: [`BP ${d.bp_systolic} बाई ${d.bp_diastolic}`, `BP ${d.bp_systolic}/${d.bp_diastolic}`],
-    hb: [`Hb ${d.hb}`, `Hb ${d.hb}`],
-    pregnancy_month: [`${d.pregnancy_month} महीना`, `month ${d.pregnancy_month}`],
-    weight_kg: [`वज़न ${d.weight_kg} किलो`, `weight ${d.weight_kg} kg`],
+    bp: [`BP ${d.bp_systolic} बाई ${d.bp_diastolic}`, `BP ${d.bp_systolic}/${d.bp_diastolic}`, `BP ${d.bp_systolic} over ${d.bp_diastolic}`],
+    hb: [`Hb ${d.hb}`, `Hb ${d.hb}`, `Hb ${d.hb}`],
+    pregnancy_month: [`${d.pregnancy_month} महीना`, `month ${d.pregnancy_month}`, `month ${d.pregnancy_month}`],
+    weight_kg: [`वज़न ${d.weight_kg} किलो`, `weight ${d.weight_kg} kg`, `weight ${d.weight_kg} kilos`],
   }[field];
-  return { speak: `${v[0]} सुना। सही है?`, show: `${v[1]} suna. Sahi hai? / Heard ${v[1]}. Is that right?` };
+  return { speak: `${v[0]} सुना। सही है?`, show: `${v[1]} suna. Sahi hai? / Heard ${v[1]}. Is that right?`, en: `I heard ${v[2]}. Is that right?` };
 }
 
 /** "सुनीता देवी, सातवाँ महीना, BP 150 बाई 100, Hb 9, पैरों में सूजन। सही है?" */
 export function buildReadBack(d: VisitDraft, nameHi?: string): Phrase {
-  const hi: string[] = [], en: string[] = [];
+  const hi: string[] = [], en: string[] = [], say: string[] = []; // say: English for the voice ("150 over 100", not "150/100")
+  const add = (h: string, e: string, s = e) => { hi.push(h); en.push(e); say.push(s); };
   const name = nameHi ?? d.beneficiary_name;
-  if (name) { hi.push(name); en.push(d.beneficiary_name ?? name); }
+  if (name) add(name, d.beneficiary_name ?? name);
   const m = d.pregnancy_month;
-  if (m !== null) { hi.push(`${ORDINAL_HI[m - 1] ?? m} महीना`); en.push(`${ORDINAL_EN[m - 1] ?? m} month`); }
+  if (m !== null) add(`${ORDINAL_HI[m - 1] ?? m} महीना`, `${ORDINAL_EN[m - 1] ?? m} month`);
   if (d.bp_systolic !== null || d.bp_diastolic !== null) {
-    hi.push(`BP ${d.bp_systolic ?? '?'} बाई ${d.bp_diastolic ?? '?'}`);
-    en.push(`BP ${d.bp_systolic ?? '?'}/${d.bp_diastolic ?? '?'}`);
+    add(`BP ${d.bp_systolic ?? '?'} बाई ${d.bp_diastolic ?? '?'}`, `BP ${d.bp_systolic ?? '?'}/${d.bp_diastolic ?? '?'}`,
+      `BP ${d.bp_systolic ?? 'unknown'} over ${d.bp_diastolic ?? 'unknown'}`);
   }
-  if (d.hb !== null) { hi.push(`Hb ${d.hb}`); en.push(`Hb ${d.hb}`); }
-  if (d.weight_kg !== null) { hi.push(`वज़न ${d.weight_kg} किलो`); en.push(`weight ${d.weight_kg} kg`); }
-  for (const s of d.symptoms) { hi.push(SYMPTOM[s].hi); en.push(SYMPTOM[s].en); }
-  if (d.medicines.length) { hi.push(`दवा ${d.medicines.join(', ')}`); en.push(`medicine ${d.medicines.join(', ')}`); }
+  if (d.hb !== null) add(`Hb ${d.hb}`, `Hb ${d.hb}`);
+  if (d.weight_kg !== null) add(`वज़न ${d.weight_kg} किलो`, `weight ${d.weight_kg} kg`, `weight ${d.weight_kg} kilos`);
+  for (const s of d.symptoms) add(SYMPTOM[s].hi, SYMPTOM[s].en);
+  if (d.medicines.length) add(`दवा ${d.medicines.join(', ')}`, `medicine ${d.medicines.join(', ')}`);
   const vac = d.vaccines_given.filter((v) => v !== 'unknown');
-  if (vac.length) { hi.push(`टीका ${vac.join(', ')}`); en.push(`vaccine ${vac.join(', ')}`); }
-  return { speak: `${hi.join(', ')}। सही है?`, show: `${en.join(', ')}. Sahi hai? / Correct?` };
+  if (vac.length) add(`टीका ${vac.join(', ')}`, `vaccine ${vac.join(', ')}`);
+  return { speak: `${hi.join(', ')}। सही है?`, show: `${en.join(', ')}. Sahi hai? / Correct?`, en: `${say.join(', ')}. Is this correct?` };
 }
 
 /** "रिकॉर्ड सेव हो गया। अगली जाँच 5 दिसंबर को।" */
 export function savedPhrase(nextDue: string | null): Phrase {
-  if (!nextDue) return { speak: 'रिकॉर्ड सेव हो गया।', show: 'Record save ho gaya. / Record saved.' };
+  if (!nextDue) return { speak: 'रिकॉर्ड सेव हो गया।', show: 'Record save ho gaya. / Record saved.', en: 'The record is saved.' };
   return {
     speak: `रिकॉर्ड सेव हो गया। अगली जाँच ${formatDateHi(nextDue)} को।`,
     show: `Record save ho gaya. Agli jaanch ${formatDateEn(nextDue)}. / Saved. Next check ${formatDateEn(nextDue)}.`,
+    en: `The record is saved. Next check on ${formatDateEn(nextDue)}.`,
   };
 }
 
 /** What is due, in Hindi and English: "रेखा के बच्चे का टीका" / "Rekha's baby: Penta 1". */
 export function dueTask(b: Beneficiary, all: Beneficiary[]): Label {
   const parent = b.parentId ? all.find((p) => p.id === b.parentId) : undefined;
-  const whoHi = b.kind === 'child' && parent ? `${first(parent.nameHi)} के बच्चे का` : `${first(b.nameHi)} का`;
-  const whoEn = b.kind === 'child' && parent ? `${first(parent.name)}'s baby` : first(b.name);
+  const whoHi = b.kind === 'child' && parent ? `${firstWord(parent.nameHi)} के बच्चे का` : `${firstWord(b.nameHi)} का`;
+  const whoEn = b.kind === 'child' && parent ? `${firstWord(parent.name)}'s baby` : firstWord(b.name);
   const reason = b.nextDueReason ?? '';
   const taskHi = { 'ANC follow-up': 'फॉलो-अप', 'New registration': 'रजिस्ट्रेशन', 'PNC visit': 'PNC विज़िट', 'Newborn check': 'जाँच' }[reason]
     ?? (b.kind === 'child' ? 'टीका' : 'फॉलो-अप');
@@ -214,11 +232,12 @@ export const isDue = (b: Beneficiary, today: string) => !!b.nextDueDate && b.nex
 export function buildBriefing(beneficiaries: Beneficiary[], today: string): Phrase {
   const due = beneficiaries.filter((b) => isDue(b, today))
     .sort((a, b) => (a.nextDueDate ?? '').localeCompare(b.nextDueDate ?? ''));
-  if (!due.length) return { speak: 'आज कोई काम बाकी नहीं।', show: 'Aaj koi kaam baaki nahi. / Nothing due today.' };
+  if (!due.length) return { speak: 'आज कोई काम बाकी नहीं।', show: 'Aaj koi kaam baaki nahi. / Nothing due today.', en: 'Nothing is due today.' };
   const tasks = due.map((b) => dueTask(b, beneficiaries));
   const n = due.length;
   return {
     speak: `आज ${countHi(n)} काम ${n === 1 ? 'है' : 'हैं'}: ${tasks.map((t) => t.hi).join(', ')}।`,
     show: `Aaj ${n} kaam: ${tasks.map((t) => t.en).join(', ')}. / ${n} task${n === 1 ? '' : 's'} today.`,
+    en: `You have ${n} task${n === 1 ? '' : 's'} today: ${tasks.map((t) => t.en).join(', ')}.`,
   };
 }

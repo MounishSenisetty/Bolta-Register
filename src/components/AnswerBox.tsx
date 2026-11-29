@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, FlaskConical, Mic, Square } from 'lucide-react';
-import { UI } from '../lib/phrases';
+import { UI, pri, sec } from '../lib/phrases';
 import { isMicSupported, startListening } from '../voice/input';
 import { stopSpeaking } from '../voice/speak';
 import { BigButton } from './BigButton';
@@ -40,16 +40,16 @@ export function AnswerBox({ onSubmit, demoText, compact, disabled }: {
     <div className="space-y-2">
       {demoText && import.meta.env.NEXT_PUBLIC_DEMO === '1' && (
         <button type="button" className="chip min-h-[56px] w-full justify-center bg-amber-50 text-base text-amber-900 ring-1 ring-amber-200" onClick={() => setText(demoText)}>
-          <FlaskConical size={18} aria-hidden="true" /> {UI.demoSentence.hi} / {UI.demoSentence.en}
+          <FlaskConical size={18} aria-hidden="true" /> {pri(UI.demoSentence)} / {sec(UI.demoSentence)}
         </button>
       )}
       <textarea
         ref={ref}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={compact ? UI.answerHere.hi : `${UI.answerHere.hi} / ${UI.answerHere.en}`}
-        aria-label={UI.answerHere.en}
-        lang="hi"
+        placeholder={compact ? pri(UI.answerHere) : `${pri(UI.answerHere)} / ${sec(UI.answerHere)}`}
+        aria-label={sec(UI.answerHere)}
+       
         disabled={disabled}
         className={'resize-none ' + (compact ? '!min-h-[3.5rem] py-3' : '!min-h-[6.5rem]')}
         rows={compact ? 1 : 3}

@@ -1,5 +1,6 @@
-// Text-to-speech. Tries the optional Sarvam route (/api/tts) first, then the browser's Hindi voice.
-// Spoken text must be Devanagari (see phrases.ts).
+// Text-to-speech. Tries the optional Sarvam route (/api/tts) first, then the browser's own voice.
+// Hindi text must be Devanagari (see phrases.ts). The language follows the text: any Devanagari -> Hindi voice,
+// otherwise (the app set to English) -> English voice.
 
 let sarvamOff = false; // /api/tts answered 501 (no key) or failed: use speechSynthesis for the rest of the session
 let audio: HTMLAudioElement | null = null;
@@ -14,8 +15,14 @@ export function stopSpeaking() {
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }
 
-async function hindiVoice(): Promise<SpeechSynthesisVoice | undefined> {
-  const find = () => speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().replace('_', '-').startsWith('hi'));
+const isHindi = (text: string) => /[\u0900-\u097F]/.test(text);
+
+async function voiceFor(lang: 'hi' | 'en'): Promise<SpeechSynthesisVoice | undefined> {
+  const norm = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace('_', '-');
+  const find = () => {
+    const vs = speechSynthesis.getVoices();
+    return lang === 'hi' ? vs.find((v) => norm(v).startsWith('hi')) : vs.find((v) => norm(v) === 'en-in') ?? vs.find((v) => norm(v).startsWith('en'));
+  };
   if (speechSynthesis.getVoices().length) return find();
   // Voices load asynchronously on first use.
   await new Promise<void>((res) => {
@@ -25,10 +32,10 @@ async function hindiVoice(): Promise<SpeechSynthesisVoice | undefined> {
   return find();
 }
 
-async function trySarvam(text: string): Promise<boolean> {
+async function trySarvam(text: string, lang: 'hi' | 'en'): Promise<boolean> {
   if (sarvamOff) return false;
   try {
-    const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+    const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang: lang === 'hi' ? 'hi-IN' : 'en-IN' }) });
     if (!r.ok) { sarvamOff = true; return false; }
     const url = URL.createObjectURL(await r.blob());
     const a = new Audio(url);
@@ -41,18 +48,19 @@ async function trySarvam(text: string): Promise<boolean> {
   }
 }
 
-export async function speak(textHi: string): Promise<void> {
+export async function speak(text: string): Promise<void> {
   stopSpeaking();
-  if (!textHi || typeof window === 'undefined') return;
-  if (await trySarvam(textHi)) return;
+  if (!text || typeof window === 'undefined') return;
+  const lang = isHindi(text) ? 'hi' : 'en';
+  if (await trySarvam(text, lang)) return;
   if (typeof speechSynthesis === 'undefined') return;
-  const voice = await hindiVoice();
+  const voice = await voiceFor(lang);
   if (!voice) {
     // An English voice reading Devanagari is gibberish: keep the text on screen only.
-    if (!noVoiceNotified) { noVoiceNotified = true; window.dispatchEvent(new Event(NO_HINDI_VOICE_EVENT)); }
+    if (lang === 'hi' && !noVoiceNotified) { noVoiceNotified = true; window.dispatchEvent(new Event(NO_HINDI_VOICE_EVENT)); }
     return;
   }
-  const u = new SpeechSynthesisUtterance(textHi);
+  const u = new SpeechSynthesisUtterance(text);
   u.voice = voice;
   u.lang = voice.lang;
   u.rate = 0.9;

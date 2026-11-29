@@ -1,5 +1,6 @@
 // localStorage data. The only module in src/lib allowed to touch browser APIs.
 import type { Alert, Beneficiary, ExtractRequest, PendingItem, Visit, VisitDraft, VisitType } from './types';
+import type { Lang } from './phrases';
 import { emptyDraft } from './types';
 import type { SaveRecord } from './flow';
 import { checkDanger } from './danger';
@@ -41,6 +42,10 @@ export const getAlerts = () => read<Alert[]>(K.a, () => []);
 export const getPending = () => read<PendingItem[]>(K.p, () => []);
 
 const SEEDED_ON = 'br.seededOn';
+
+/** Chosen app language for this device (Hindi by default). */
+export const getLang = (): Lang => (read<string>('br.lang', () => 'hi') === 'en' ? 'en' : 'hi');
+export const setLang = (l: Lang) => write('br.lang', l);
 
 export function resetDemo(today = todayISO()) {
   write(K.b, seedBeneficiaries(today));

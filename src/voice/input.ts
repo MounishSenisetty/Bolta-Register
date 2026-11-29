@@ -1,5 +1,6 @@
 // Speech-to-text fallback (Wispr Flow is primary: it types straight into the focused textarea).
 // One module so it can later be swapped for the Wispr Flow API.
+import { getLanguage } from '../lib/phrases';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Recognition = (): any =>
@@ -14,7 +15,7 @@ export function startListening(onText: (text: string, isFinal: boolean) => void,
   const Ctor = Recognition();
   if (!Ctor) { onEnd?.(); return () => {}; }
   const r = new Ctor();
-  r.lang = 'hi-IN';
+  r.lang = getLanguage() === 'en' ? 'en-IN' : 'hi-IN'; // hi-IN still understands mixed-in English words
   r.interimResults = true;
   r.continuous = false; // ponytail: one phrase per tap; continuous mode repeats words on Android Chrome
   r.onresult = (e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => {

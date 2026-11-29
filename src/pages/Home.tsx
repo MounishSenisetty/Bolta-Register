@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck, ChevronRight, ClipboardList, CloudOff, Mic, Siren, Volume2, type LucideIcon } from 'lucide-react';
-import { UI, buildBriefing, isDue, type Label, type Phrase } from '../lib/phrases';
-import { formatLongHi, todayISO } from '../lib/dates';
+import { UI, buildBriefing, isDue, type Label, type Phrase, pri, sec, sayText, subText, getLanguage } from '../lib/phrases';
+import { formatLongEn, formatLongHi, todayISO } from '../lib/dates';
 import { speak } from '../voice/speak';
 import { BeneficiaryList } from '../components/BeneficiaryList';
 import { useData } from '../components/useData';
@@ -18,7 +18,7 @@ export default function Home() {
   const brief = () => {
     const p = buildBriefing(beneficiaries, today);
     setBriefing(p);
-    speak(p.speak);
+    speak(sayText(p));
   };
 
   return (
@@ -26,13 +26,13 @@ export default function Home() {
       <div className="space-y-5">
       {/* Hero: greeting + the one main action */}
       <section className="rounded-[2rem] bg-gradient-to-br from-brand-600 to-brand-800 p-5 text-white shadow-lift">
-        <p className="text-2xl font-extrabold" lang="hi">{UI.namaste.hi} 🙏</p>
-        <p className="text-base font-semibold text-brand-100" lang="hi">{formatLongHi(today)}</p>
+        <p className="text-2xl font-extrabold">{pri(UI.namaste)} 🙏</p>
+        <p className="text-base font-semibold text-brand-100">{getLanguage() === 'en' ? formatLongEn(today) : formatLongHi(today)}</p>
         <Link to="/record" className="mt-4 flex min-h-[88px] items-center gap-4 rounded-3xl bg-white p-4 text-ink shadow-soft active:scale-[0.98]">
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-lift"><Mic size={32} aria-hidden="true" /></span>
           <span className="leading-tight">
-            <span className="block text-3xl font-extrabold text-brand-700" lang="hi">{UI.speak.hi}</span>
-            <span className="block text-base font-semibold text-slate-500"><span lang="hi">{UI.speakHint.hi}</span> · {UI.speakHint.en}</span>
+            <span className="block text-3xl font-extrabold text-brand-700">{pri(UI.speak)}</span>
+            <span className="block text-base font-semibold text-slate-500"><span>{pri(UI.speakHint)}</span> · {sec(UI.speakHint)}</span>
           </span>
         </Link>
       </section>
@@ -46,7 +46,7 @@ export default function Home() {
 
       {pending.length > 0 && (
         <p className="flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-base font-semibold text-amber-900 ring-1 ring-amber-200">
-          <CloudOff size={22} aria-hidden="true" /> {pending.length} {UI.pending.hi} / {UI.pending.en}
+          <CloudOff size={22} aria-hidden="true" /> {pending.length} {pri(UI.pending)} / {sec(UI.pending)}
         </p>
       )}
 
@@ -54,15 +54,15 @@ export default function Home() {
       <button type="button" onClick={brief} className="card flex w-full items-center gap-4 text-left active:scale-[0.99]">
         <span className="icon-badge h-12 w-12 bg-brand-50 text-brand-700"><Volume2 size={24} aria-hidden="true" /></span>
         <span className="flex-1 leading-tight">
-          <span className="block text-xl font-extrabold" lang="hi">{UI.todayWork.hi}</span>
-          <span className="block text-base font-semibold text-slate-500">{UI.listen.hi} · {UI.todayWork.en}</span>
+          <span className="block text-xl font-extrabold">{pri(UI.todayWork)}</span>
+          <span className="block text-base font-semibold text-slate-500">{pri(UI.listen)} · {sec(UI.todayWork)}</span>
         </span>
         <ChevronRight className="text-slate-400" aria-hidden="true" />
       </button>
       {briefing && (
         <div className="rounded-3xl bg-brand-50 p-4 ring-1 ring-brand-100" aria-live="polite">
-          <p className="text-xl font-bold leading-snug" lang="hi">{briefing.speak}</p>
-          <p className="mt-1 text-base text-slate-600">{briefing.show}</p>
+          <p className="text-xl font-bold leading-snug">{sayText(briefing)}</p>
+          <p className="mt-1 text-base text-slate-600">{subText(briefing)}</p>
         </div>
       )}
 
@@ -71,15 +71,15 @@ export default function Home() {
       <div className="space-y-5">
       <section>
         <h2 className="mb-3 px-1 leading-tight xl:mt-1">
-          <span className="block text-xl font-extrabold" lang="hi">{UI.dueList.hi}</span>
-          <span className="block text-sm font-semibold text-slate-500">{UI.dueList.en}</span>
+          <span className="block text-xl font-extrabold">{pri(UI.dueList)}</span>
+          <span className="block text-sm font-semibold text-slate-500">{sec(UI.dueList)}</span>
         </h2>
         {due.length ? <BeneficiaryList people={due} all={beneficiaries} visits={visits} today={today} className="2xl:grid-cols-2" />
-          : <p className="card text-center text-lg font-semibold text-slate-600">✓ {UI.allCaughtUp.hi} / {UI.allCaughtUp.en}</p>}
+          : <p className="card text-center text-lg font-semibold text-slate-600">✓ {pri(UI.allCaughtUp)} / {sec(UI.allCaughtUp)}</p>}
       </section>
 
       <Link to="/beneficiaries" className="card flex items-center justify-between text-lg font-bold text-brand-700">
-        <span>{UI.beneficiaries.hi} / {UI.beneficiaries.en}</span><ChevronRight aria-hidden="true" />
+        <span>{pri(UI.beneficiaries)} / {sec(UI.beneficiaries)}</span><ChevronRight aria-hidden="true" />
       </Link>
       </div>
     </div>
@@ -91,8 +91,8 @@ function Stat({ icon: Icon, value, label, to, alert }: { icon: LucideIcon; value
     <>
       <span className={'icon-badge h-10 w-10 ' + (alert ? 'bg-red-100 text-red-600' : 'bg-brand-50 text-brand-700')}><Icon size={20} aria-hidden="true" /></span>
       <span className={'mt-2 block text-3xl font-extrabold ' + (alert ? 'text-red-600' : '')}>{value}</span>
-      <span className="block text-sm font-bold leading-tight" lang="hi">{label.hi}</span>
-      <span className="block text-xs font-semibold text-slate-500">{label.en}</span>
+      <span className="block text-sm font-bold leading-tight">{pri(label)}</span>
+      <span className="block text-xs font-semibold text-slate-500">{sec(label)}</span>
     </>
   );
   const cls = 'card flex min-h-[56px] flex-col items-start p-3 ' + (alert ? 'ring-2 ring-red-200' : '');
