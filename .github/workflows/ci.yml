@@ -1,16 +1,18 @@
-# Pull-request CI: install, test and build on every PR (and on branch pushes, except main).
-# main is covered by deploy.yml, which also runs test + build before deploying, so it is excluded here
-# to avoid running the same checks twice.
+# Pull-request CI: install, test and build on every PR. main is covered by deploy.yml, which also runs
+# test + build before deploying, so it is not duplicated here.
 name: CI
 
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# One run per PR; a new push cancels the superseded run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
