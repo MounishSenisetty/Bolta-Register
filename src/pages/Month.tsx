@@ -20,6 +20,7 @@ export default function Month() {
     <div className="space-y-4">
       <PageTitle icon={<CalendarCheck size={24} />} label={UI.claimHeading} />
       {!groups.length && <p className="card text-center text-lg font-semibold text-slate-600">{UI.noVisits.hi} / {UI.noVisits.en}</p>}
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
       {groups.map(({ t, list }) => { const Icon = ICON[t]; return (
         <section key={t} className="card">
           <h2 className="flex items-center gap-3">
@@ -44,6 +45,7 @@ export default function Month() {
           </ul>
         </section>
       ); })}
+      </div>
     </div>
   );
 }

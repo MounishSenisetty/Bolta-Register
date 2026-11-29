@@ -18,7 +18,7 @@ export default function Anm() {
           <ShieldCheck className="text-green-600" aria-hidden="true" />{UI.noAlerts.hi} / {UI.noAlerts.en}
         </p>
       )}
-      <ul className="space-y-3">
+      <ul className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {sorted.map((a) => {
           const b = beneficiaries.find((x) => x.id === a.beneficiaryId);
           const v = visits.find((x) => x.id === a.visitId);

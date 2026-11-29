@@ -16,7 +16,7 @@ export default function Beneficiaries() {
   return (
     <div className="space-y-4">
       <PageTitle icon={<Users size={24} />} label={UI.beneficiaries} />
-      <BeneficiaryList people={beneficiaries} all={beneficiaries} visits={visits} today={todayISO()}
+      <BeneficiaryList people={beneficiaries} all={beneficiaries} visits={visits} today={todayISO()} className="md:grid-cols-2 xl:grid-cols-3"
         onTap={(b) => setOpen(open === b.id ? null : b.id)}>
         {(b) => open === b.id && (
           <ul className="ml-[3.75rem] mt-3 space-y-2">
@@ -41,7 +41,7 @@ export default function Beneficiaries() {
           </ul>
         )}
       </BeneficiaryList>
-      <BigButton icon={<RotateCcw size={20} />} variant="ghost" onClick={reset} label={UI.reset} />
+      <BigButton icon={<RotateCcw size={20} />} variant="ghost" onClick={reset} label={UI.reset} className="md:w-auto" />
     </div>
   );
 }

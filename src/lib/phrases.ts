@@ -135,6 +135,8 @@ export const UI = {
   back: { hi: 'वापस', en: 'Back' },
   navMonth: { hi: 'महीना', en: 'Month' },
   allCaughtUp: { hi: 'सब काम पूरे', en: 'All caught up' },
+  registerEntry: { hi: 'रजिस्टर', en: 'Register entry' },
+  fillsLive: { hi: 'जैसे-जैसे बोलेंगी, यहाँ भरता जाएगा', en: 'Fills in as she speaks' },
 } satisfies Record<string, Label>;
 
 /** When something is due, the way she would say it: "आज", "2 दिन देर", "10 दिन बाद". */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, CircleCheck, CloudOff, Hand, Mic, NotebookPen, PenLine, RotateCcw, Siren, ThumbsUp, User, Volume2 } from 'lucide-react';
+import { ArrowLeft, Check, CircleCheck, CloudOff, Hand, Mic, NotebookPen, NotebookTabs, PenLine, RotateCcw, Siren, ThumbsUp, User, Volume2 } from 'lucide-react';
 import { initialFlow, manualFields, reduce, type Effect, type FlowEvent, type FlowState } from '../lib/flow';
 import { P, UI, type Phrase } from '../lib/phrases';
 import { todayISO } from '../lib/dates';
@@ -98,7 +98,7 @@ export default function Record() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 flex items-center gap-2 bg-canvas/95 px-2 py-1 backdrop-blur">
+      <header className="sticky top-0 z-10 flex items-center gap-2 bg-canvas/95 px-2 py-1 backdrop-blur lg:px-8 lg:py-3">
         <Link to="/" aria-label={`${UI.back.hi} / ${UI.back.en}`} className="flex h-14 w-14 items-center justify-center rounded-full active:bg-slate-200">
           <ArrowLeft size={26} aria-hidden="true" />
         </Link>
@@ -108,7 +108,10 @@ export default function Record() {
         </span>
       </header>
 
-      <div className="flex-1 space-y-3 px-3 pb-4 pt-2" aria-live="polite">
+      {/* Laptop: chat column + live register panel. Phone: just the chat. */}
+      <div className="mx-auto flex w-full max-w-6xl flex-1 gap-8 lg:px-8">
+      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="mx-auto w-full max-w-3xl flex-1 space-y-3 px-3 pb-4 pt-2" aria-live="polite">
         {log.map((m) => <Bubble key={m.id} m={m} />)}
 
         {s.step === 'EXTRACTING' && (
@@ -140,8 +143,10 @@ export default function Record() {
         )}
         {s.step === 'CONFIRM' && (
           <Indent>
-            <ReviewCard draft={s.draft} nameHi={person?.nameHi} today={s.today} manual={manualFields(s)}
-              onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
+            <div className="xl:hidden">{/* on wide screens the live panel shows it */}
+              <ReviewCard draft={s.draft} nameHi={person?.nameHi} today={s.today} manual={manualFields(s)}
+                onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <BigButton label={UI.correct} icon={<ThumbsUp size={20} />} onClick={() => answer('सही है')} />
               <BigButton label={UI.change} icon={<PenLine size={20} />} variant="ghost" onClick={() => answer('बदलो')} />
@@ -153,7 +158,8 @@ export default function Record() {
       </div>
 
       {/* Composer (or the next action once the visit is saved), always at the thumb. */}
-      <div className="sticky bottom-0 z-10 border-t border-slate-200 bg-white/95 px-3 pt-3 backdrop-blur pb-[max(env(safe-area-inset-bottom),12px)]">
+      <div className="sticky bottom-0 z-10 border-t border-slate-200 bg-white/95 px-3 pt-3 backdrop-blur pb-[max(env(safe-area-inset-bottom),12px)] lg:rounded-t-3xl lg:border-x">
+        <div className="mx-auto w-full max-w-3xl">
         {finished ? (
           <div className="space-y-2">
             <BigButton icon={<Mic size={22} />} label={s.step === 'IDLE' ? UI.speak : UI.nextVisit} onClick={restart} />
@@ -163,6 +169,28 @@ export default function Record() {
           <AnswerBox key={boxKey} onSubmit={answer} compact={hasButtons} disabled={s.step === 'EXTRACTING'}
             demoText={s.step === 'CAPTURE' ? DEMO_SENTENCE : undefined} />
         )}
+        </div>
+      </div>
+      </div>
+
+      {/* "Register khud bharta hai": on wide screens, watch the entry fill in while she talks. */}
+      <aside className="sticky top-24 hidden w-[400px] shrink-0 self-start pb-6 pt-2 xl:block">
+        <div className="mb-3 flex items-center gap-3 px-1">
+          <span className="icon-badge h-11 w-11 bg-brand-100 text-brand-700"><NotebookTabs size={22} aria-hidden="true" /></span>
+          <span className="leading-tight">
+            <span className="block text-xl font-extrabold" lang="hi">{UI.registerEntry.hi}</span>
+            <span className="block text-sm font-semibold text-slate-500">{UI.registerEntry.en}</span>
+          </span>
+        </div>
+        {s.utterances.length || s.step === 'CONFIRM' || finished ? (
+          <ReviewCard draft={s.draft} nameHi={person?.nameHi} today={s.today} manual={s.step === 'CONFIRM' ? manualFields(s) : []}
+            onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
+        ) : (
+          <p className="card border-2 border-dashed border-slate-200 text-center text-lg font-semibold text-slate-500 shadow-none">
+            <span lang="hi">{UI.fillsLive.hi}</span><span className="block text-base font-medium">{UI.fillsLive.en}</span>
+          </p>
+        )}
+      </aside>
       </div>
     </div>
   );
