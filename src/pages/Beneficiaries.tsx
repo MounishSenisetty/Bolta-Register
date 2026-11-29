@@ -41,7 +41,10 @@ export default function Beneficiaries() {
           </ul>
         )}
       </BeneficiaryList>
-      <BigButton icon={<RotateCcw size={20} />} variant="ghost" onClick={reset} label={UI.reset} className="md:w-auto" />
+      <div className="space-y-1">
+        <BigButton icon={<RotateCcw size={20} />} variant="ghost" onClick={reset} label={UI.reset} className="md:w-auto" />
+        <p className="px-1 text-sm font-semibold text-slate-500"><span lang="hi">{UI.resetDaily.hi}</span> · {UI.resetDaily.en}</p>
+      </div>
     </div>
   );
 }
