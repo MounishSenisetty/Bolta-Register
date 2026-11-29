@@ -1,0 +1,60 @@
+# Deploys main to Vercel production (https://bolta-register.vercel.app) on every push to main.
+#
+# Why an Action instead of Vercel's own Git integration: the repo's GitHub account (MounishSenisetty) is not the one
+# linked to the Vercel login, and Vercel's free plan refuses builds whose commit author is not on the Vercel team.
+# Deploying a plain copy of the files with a token avoids both.
+#
+# One-time setup: GitHub repo -> Settings -> Secrets and variables -> Actions -> New repository secret
+#   VERCEL_TOKEN = a token from https://vercel.com/account/tokens
+# GEMINI_API_KEY etc. stay in the Vercel project settings; this workflow never sees them.
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button in the Actions tab
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: team_upiUgNMjarEYGEF86e7U86io # not secret: identifies the project, grants nothing
+      VERCEL_PROJECT_ID: prj_NJ3GLWPNo9QBXRGrCJPXvP9JScyV
+      VERCEL_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the token is set
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Add the VERCEL_TOKEN repository secret (see the comment at the top of this file)."
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build # fail here, before deploying, if the app does not build
+
+      - name: Deploy to production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          # Deploy only the committed files, without git metadata (see the note at the top).
+          mkdir -p "$RUNNER_TEMP/site"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          npx -y vercel@68.0.0 deploy --prod --yes --token "$VERCEL_TOKEN"
