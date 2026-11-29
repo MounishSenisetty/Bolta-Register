@@ -46,6 +46,7 @@ allow the mic; use the Vercel URL or Wispr Flow (it types, so it needs no mic pe
 
 ## Demo script
 
+0. **Before presenting**, on every device you will use, open **https://bolta-register.vercel.app/?reset=1** (or People → Reset demo data). Sample people are due today again and old visits and alerts are cleared. The app also does this automatically on the first open of each day.
 1. **Home:** tap "आज का काम" and hear the briefing ("आज तीन काम हैं: …").
 2. **Record** (via Wispr Flow, or tap "डेमो वाक्य"): *"Sunita Devi ke ghar gayi, saatvan mahina, BP 150 by 100, pairon mein sujan hai, IFA le rahi hai"*.
    The app asks which Sunita, then asks for Hb, reads back, and raises a HIGH RISK alert.

@@ -154,6 +154,7 @@ export const UI = {
   fillsLive: { hi: 'जैसे-जैसे बोलेंगी, यहाँ भरता जाएगा', en: 'Fills in as she speaks' },
   language: { hi: 'भाषा', en: 'Language' },
   referralFollowUp: { hi: 'PHC रेफरल फॉलो-अप', en: 'PHC referral follow-up' },
+  resetDone: { hi: 'डेमो डेटा रीसेट हो गया', en: 'Demo data reset' },
 } satisfies Record<string, Label>;
 
 /** When something is due, the way she would say it: "आज", "2 दिन देर", "10 दिन बाद". */

@@ -55,6 +55,13 @@ export function resetDemo(today = todayISO()) {
   write(SEEDED_ON, today);
 }
 
+/** Demo only: "?reset=1" in the page address resets this device to fresh sample data. Returns true if it reset. */
+export function resetDemoFromUrl(url: URL): boolean {
+  if (url.searchParams.get('reset') !== '1') return false;
+  resetDemo();
+  return true;
+}
+
 /**
  * Demo only: start each day from fresh sample data, so "due today" really is today and yesterday's test visits
  * and alerts are gone. Runs once per day per device, before the first screen renders. Returns true if it reset.

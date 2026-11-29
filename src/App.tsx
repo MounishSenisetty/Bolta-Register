@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { CalendarCheck, House, Mic, NotebookPen, Send, Siren, Users, VolumeX, X, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, House, Mic, NotebookPen, RotateCcw, Send, Siren, Users, VolumeX, X, type LucideIcon } from 'lucide-react';
 import { P, UI, type Label, pri, sec, sayText, subText } from './lib/phrases';
 import { useData } from './components/useData';
 import { NO_HINDI_VOICE_EVENT, speak } from './voice/speak';
@@ -13,8 +13,9 @@ import Beneficiaries from './pages/Beneficiaries';
 import Anm from './pages/Anm';
 import Month from './pages/Month';
 
-export default function App() {
+export default function App({ justReset = false }: { justReset?: boolean }) {
   const [noVoice, setNoVoice] = useState(false);
+  const [resetNotice, setResetNotice] = useState(justReset);
   const [sentNotice, setSentNotice] = useState(false);
   const onRecord = useLocation().pathname === '/record'; // the chat screen has its own header and composer
 
@@ -51,6 +52,7 @@ export default function App() {
           <LangToggle />
         </header>
       )}
+      {resetNotice && <Banner icon={RotateCcw} tone="green" onClose={() => setResetNotice(false)}>{pri(UI.resetDone)} / {sec(UI.resetDone)}</Banner>}
       {noVoice && <Banner icon={VolumeX} tone="amber" onClose={() => setNoVoice(false)}>{P.noHindiVoice.speak} / {P.noHindiVoice.en}</Banner>}
       {sentNotice && (
         <Banner icon={Send} tone="green" onClose={() => setSentNotice(false)}>
