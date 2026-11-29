@@ -22,7 +22,8 @@ export default function Home() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:mx-auto lg:max-w-3xl xl:grid xl:max-w-none xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start xl:gap-8 xl:space-y-0">
+      <div className="space-y-5">
       {/* Hero: greeting + the one main action */}
       <section className="rounded-[2rem] bg-gradient-to-br from-brand-600 to-brand-800 p-5 text-white shadow-lift">
         <p className="text-2xl font-extrabold" lang="hi">{UI.namaste.hi} 🙏</p>
@@ -65,18 +66,22 @@ export default function Home() {
         </div>
       )}
 
+      </div>
+
+      <div className="space-y-5">
       <section>
-        <h2 className="mb-3 px-1 leading-tight">
+        <h2 className="mb-3 px-1 leading-tight xl:mt-1">
           <span className="block text-xl font-extrabold" lang="hi">{UI.dueList.hi}</span>
           <span className="block text-sm font-semibold text-slate-500">{UI.dueList.en}</span>
         </h2>
-        {due.length ? <BeneficiaryList people={due} all={beneficiaries} visits={visits} today={today} />
+        {due.length ? <BeneficiaryList people={due} all={beneficiaries} visits={visits} today={today} className="2xl:grid-cols-2" />
           : <p className="card text-center text-lg font-semibold text-slate-600">✓ {UI.allCaughtUp.hi} / {UI.allCaughtUp.en}</p>}
       </section>
 
       <Link to="/beneficiaries" className="card flex items-center justify-between text-lg font-bold text-brand-700">
         <span>{UI.beneficiaries.hi} / {UI.beneficiaries.en}</span><ChevronRight aria-hidden="true" />
       </Link>
+      </div>
     </div>
   );
 }

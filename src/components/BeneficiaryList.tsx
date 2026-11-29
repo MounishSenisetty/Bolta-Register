@@ -9,12 +9,12 @@ const lastVisit = (b: Beneficiary, visits: Visit[]) =>
   visits.filter((v) => v.beneficiaryId === b.id).sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
 
 /** One row per person. `children(b)` renders extra content under a row (e.g. visit history). */
-export function BeneficiaryList({ people, all, visits, today, onTap, children }: {
-  people: Beneficiary[]; all: Beneficiary[]; visits: Visit[]; today: string;
+export function BeneficiaryList({ people, all, visits, today, onTap, children, className = '' }: {
+  people: Beneficiary[]; all: Beneficiary[]; visits: Visit[]; today: string; className?: string;
   onTap?: (b: Beneficiary) => void; children?: (b: Beneficiary) => ReactNode;
 }) {
   return (
-    <ul className="space-y-3">
+    <ul className={'grid items-start gap-3 ' + className}>
       {people.map((b) => {
         const last = lastVisit(b, visits);
         const when = b.nextDueDate ? dueWhen(b.nextDueDate, today) : null;

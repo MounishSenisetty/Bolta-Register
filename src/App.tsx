@@ -36,9 +36,11 @@ export default function App() {
   }, []);
 
   return (
-    <div className={'mx-auto flex min-h-screen max-w-2xl flex-col ' + (onRecord ? '' : 'pb-28')}>
+    <div className="lg:flex">
+    <Sidebar />
+    <div className={'mx-auto flex min-h-screen w-full max-w-2xl flex-col lg:max-w-none lg:flex-1 ' + (onRecord ? '' : 'pb-28 lg:pb-0')}>
       {!onRecord && (
-        <header className="flex items-center gap-3 px-4 pb-1 pt-3">
+        <header className="flex items-center gap-3 px-4 pb-1 pt-3 lg:hidden">
           <Link to="/" className="flex min-h-[56px] items-center gap-3">
             <span className="icon-badge h-11 w-11 bg-brand-600 text-white shadow-lift"><NotebookPen size={22} /></span>
             <span className="leading-tight">
@@ -54,7 +56,7 @@ export default function App() {
           <span lang="hi">{P.pendingDone.speak}</span> <span className="font-normal">{P.pendingDone.show}</span>
         </Banner>
       )}
-      <main className={onRecord ? 'flex flex-1 flex-col' : 'flex-1 px-4 py-3'}>
+      <main className={onRecord ? 'flex flex-1 flex-col' : 'mx-auto w-full max-w-6xl flex-1 px-4 py-3 lg:px-10 lg:py-8'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/record" element={<Record />} />
@@ -67,6 +69,37 @@ export default function App() {
       {!onRecord && <Footer />}
       {!onRecord && <BottomNav />}
     </div>
+    </div>
+  );
+}
+
+/** Laptop navigation (lg and up): the bottom tab bar becomes a left sidebar with Speak as the first, biggest item. */
+function Sidebar() {
+  const unseen = useData().alerts.filter((a) => !a.seen).length;
+  return (
+    <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col gap-2 border-r border-slate-200 bg-white px-4 py-6 lg:flex">
+      <Link to="/" className="mb-4 flex items-center gap-3 px-2">
+        <span className="icon-badge h-12 w-12 bg-brand-600 text-white shadow-lift"><NotebookPen size={24} /></span>
+        <span className="leading-tight">
+          <span className="block text-2xl font-extrabold" lang="hi">{UI.appName.hi}</span>
+          <span className="block text-sm font-semibold text-slate-500">{UI.appName.en}</span>
+        </span>
+      </Link>
+      <Link to="/record" className="btn-primary mb-4 justify-start gap-4 px-4 text-xl">
+        <span className="icon-badge h-10 w-10 rounded-full bg-white/20"><Mic size={22} aria-hidden="true" /></span>
+        <span className="leading-tight"><span className="block" lang="hi">{UI.speak.hi}</span><span className="block text-sm opacity-80">{UI.speak.en}</span></span>
+      </Link>
+      <nav aria-label="Main" className="flex flex-col gap-1">
+        {TABS.filter((t) => t.to !== '/record').map(({ to, icon: Icon, label }) => (
+          <NavLink key={to} to={to} end className={({ isActive }) =>
+            'flex min-h-[56px] items-center gap-3 rounded-2xl px-3 font-bold ' + (isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50')}>
+            <Icon size={22} aria-hidden="true" />
+            <span className="flex-1 leading-tight"><span className="block text-lg" lang="hi">{label.hi}</span><span className="block text-xs font-semibold opacity-75">{label.en}</span></span>
+            {to === '/anm' && unseen > 0 && <span className="min-w-[1.75rem] rounded-full bg-red-600 px-2 text-center text-sm text-white">{unseen}</span>}
+          </NavLink>
+        ))}
+      </nav>
+    </aside>
   );
 }
 
@@ -93,7 +126,7 @@ const TABS: { to: string; icon: LucideIcon; label: Label }[] = [
 function BottomNav() {
   const unseen = useData().alerts.filter((a) => !a.seen).length;
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <ul className="mx-auto grid max-w-2xl grid-cols-5">
         {TABS.map(({ to, icon: Icon, label }) => (
           <li key={to} className="flex justify-center">
