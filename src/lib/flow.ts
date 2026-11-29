@@ -33,7 +33,7 @@ export interface SaveRecord {
 
 export type Effect =
   | { type: 'say'; phrase: Phrase }
-  | { type: 'extract'; utterance: string; question?: string; current?: VisitDraft }
+  | { type: 'extract'; utterance: string; question?: string; askedField?: AskField; current?: VisitDraft }
   | { type: 'queue'; utterance: string; visitId?: string }
   | { type: 'save'; record: SaveRecord };
 
@@ -155,11 +155,11 @@ function advance(s: FlowState): Out {
   return say({ ...s, step: 'CONFIRM', correcting: false }, buildReadBack(draft, nameHi(s)));
 }
 
-function extract(s: FlowState, text: string, question?: string): Out {
+function extract(s: FlowState, text: string, question?: string, askedField?: AskField): Out {
   const first = s.step === 'CAPTURE';
   return [
     { ...s, step: 'EXTRACTING', resume: s.step, utterances: [...s.utterances, text] },
-    [{ type: 'extract', utterance: text, question, current: first ? undefined : s.draft }],
+    [{ type: 'extract', utterance: text, question, askedField, current: first ? undefined : s.draft }],
   ];
 }
 
@@ -257,7 +257,7 @@ export function reduce(s: FlowState, e: FlowEvent): Out {
           return words(text) < 3 ? say(s, P.unclear) : extract(s, text);
 
         case 'ASK_MISSING':
-          return text ? extract(s, text, s.askField ? ASK[s.askField].speak : undefined) : again(s);
+          return text ? extract(s, text, s.askField ? ASK[s.askField].speak : undefined, s.askField ?? undefined) : again(s);
 
         case 'MATCH_NAME': {
           if (s.candidates.length) {

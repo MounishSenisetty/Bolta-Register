@@ -178,6 +178,7 @@ export const UI = {
   born: { hi: 'जन्म', en: 'Born' },
   exportMonth: { hi: 'इस महीने की सूची डाउनलोड करें', en: 'Download this month (CSV)' },
   exportAll: { hi: 'पूरा रजिस्टर डाउनलोड करें', en: 'Download full register (CSV)' },
+  basicMode: { hi: 'बेसिक मोड', en: 'Basic mode: AI key not set, using built-in parser' },
 } satisfies Record<string, Label>;
 
 /** When something is due, the way she would say it: "आज", "2 दिन देर", "10 दिन बाद". */

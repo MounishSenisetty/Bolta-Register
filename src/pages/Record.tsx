@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, CircleCheck, CloudOff, Hand, Mic, NotebookPen, NotebookTabs, PenLine, RotateCcw, Siren, ThumbsUp, User, Volume2 } from 'lucide-react';
+import { ArrowLeft, Check, CircleCheck, CloudOff, Cpu, Hand, Mic, NotebookPen, NotebookTabs, PenLine, RotateCcw, Siren, ThumbsUp, User, Volume2 } from 'lucide-react';
 import { initialFlow, manualFields, reduce, type Effect, type FlowEvent, type FlowState } from '../lib/flow';
 import { P, UI, type Phrase, pri, sec, sayText, subText } from '../lib/phrases';
 import { todayISO } from '../lib/dates';
@@ -26,6 +26,7 @@ type Msg = MsgBody & { id: number };
 export default function Record() {
   const [s, setS] = useState<FlowState>(initialFlow);
   const [log, setLog] = useState<Msg[]>([]);
+  const [basicMode, setBasicMode] = useState(false); // /api/extract used the built-in parser (no AI key)
   const ref = useRef(s);
   const voiceGen = useRef(0);
   const msgId = useRef(0);
@@ -60,8 +61,8 @@ export default function Record() {
       }
       if (f.type === 'queue') addPending({ utterance: f.utterance, createdAt: new Date().toISOString(), visitId: f.visitId });
       if (f.type === 'extract') {
-        extractVisit({ utterance: f.utterance, question: f.question, current: f.current, beneficiaries: lite(getBeneficiaries()) })
-          .then((draft) => dispatch({ type: 'EXTRACTED', draft, beneficiaries: getBeneficiaries() }))
+        extractVisit({ utterance: f.utterance, question: f.question, askedField: f.askedField, current: f.current, beneficiaries: lite(getBeneficiaries()) })
+          .then(({ draft, mode }) => { if (mode === 'basic') setBasicMode(true); dispatch({ type: 'EXTRACTED', draft, beneficiaries: getBeneficiaries() }); })
           .catch((err) => dispatch({ type: 'EXTRACT_FAILED', retry: err instanceof ExtractError && err.retry }));
       }
     }
@@ -106,6 +107,14 @@ export default function Record() {
           <span className="block text-xl font-extrabold">{pri(UI.recordTitle)}</span>
           <span className="block text-sm font-semibold text-slate-500">{sec(UI.recordTitle)}</span>
         </span>
+        {basicMode && (
+          <span className="ml-auto flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1.5 text-sm font-bold text-amber-900 ring-1 ring-amber-200"
+            title={`${pri(UI.basicMode)} · ${sec(UI.basicMode)}`}>
+            <Cpu size={16} aria-hidden="true" />
+            <span>{pri(UI.basicMode)}</span>
+            <span className="hidden font-semibold opacity-80 sm:inline">· {sec(UI.basicMode)}</span>
+          </span>
+        )}
       </header>
 
       {/* Laptop: chat column + live register panel. Phone: just the chat. */}

@@ -71,10 +71,14 @@ export interface PendingItem {
   visitId?: string; // set when an unconfirmed danger alert was already raised for this visit
 }
 
-/** What the client sends to /api/extract. `question` is the prompt she was answering, if any. */
+/** 'ai' = Gemini extracted it; 'basic' = the built-in parser did (no key, or Gemini unavailable). */
+export type ExtractMode = 'ai' | 'basic';
+
+/** What the client sends to /api/extract. `question`/`askedField` describe the prompt she was answering, if any. */
 export interface ExtractRequest {
   utterance: string;
   question?: string;
+  askedField?: AskField;
   current?: VisitDraft;
   beneficiaries: { id: string; name: string; husbandName: string }[];
 }
