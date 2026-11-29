@@ -155,6 +155,7 @@ export const UI = {
   language: { hi: 'भाषा', en: 'Language' },
   referralFollowUp: { hi: 'PHC रेफरल फॉलो-अप', en: 'PHC referral follow-up' },
   resetDone: { hi: 'डेमो डेटा रीसेट हो गया', en: 'Demo data reset' },
+  basicMode: { hi: 'बेसिक मोड', en: 'Basic mode: AI key not set, using built-in parser' },
 } satisfies Record<string, Label>;
 
 /** When something is due, the way she would say it: "आज", "2 दिन देर", "10 दिन बाद". */

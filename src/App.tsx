@@ -28,7 +28,7 @@ export default function App({ justReset = false }: { justReset?: boolean }) {
   // Offline queue: send pending visits on app load and whenever the network comes back.
   useEffect(() => {
     const flush = async () => {
-      const sent = await processPending(extractVisit, (e) => e instanceof ExtractError && e.retry);
+      const sent = await processPending(async (req) => (await extractVisit(req)).draft, (e) => e instanceof ExtractError && e.retry);
       if (sent) { setSentNotice(true); speak(sayText(P.pendingDone)); }
     };
     flush();
