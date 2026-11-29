@@ -195,7 +195,7 @@ export default function Record() {
           <ReviewCard draft={s.draft} person={person} today={s.today} manual={s.step === 'CONFIRM' ? manualFields(s) : []}
             onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
         ) : (
-          <p className="card border-2 border-dashed border-slate-200 text-center text-lg font-semibold text-slate-500 shadow-none">
+          <p className="ruled flex min-h-[160px] flex-col justify-center rounded-3xl border-2 border-dashed border-slate-300 bg-white/60 px-4 text-center text-lg font-semibold text-slate-500">
             <span>{pri(UI.fillsLive)}</span><span className="block text-base font-medium">{sec(UI.fillsLive)}</span>
           </p>
         )}

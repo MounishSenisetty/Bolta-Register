@@ -89,7 +89,7 @@ function Sidebar() {
         </span>
       </Link>
       <Link to="/record" className="btn-primary mb-4 justify-start gap-4 px-4 text-xl">
-        <span className="icon-badge h-10 w-10 rounded-full bg-white/20"><Mic size={22} aria-hidden="true" /></span>
+        <span className="icon-badge h-10 w-10 rounded-full bg-rose-500 text-white"><Mic size={22} aria-hidden="true" /></span>
         <span className="leading-tight"><span className="block">{pri(UI.speak)}</span><span className="block text-sm opacity-80">{sec(UI.speak)}</span></span>
       </Link>
       <nav aria-label="Main" className="flex flex-col gap-1">
@@ -155,8 +155,8 @@ function BottomNav() {
         {TABS.map(({ to, icon: Icon, label }) => (
           <li key={to} className="flex justify-center">
             {to === '/record' ? (
-              <Link to={to} className="-mt-7 flex flex-col items-center text-sm font-bold text-brand-700">
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-600 text-white shadow-lift ring-4 ring-white">
+              <Link to={to} className="-mt-7 flex flex-col items-center text-sm font-bold text-rose-700">
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-rose-600 text-white shadow-rose ring-4 ring-white">
                   <Icon size={30} aria-hidden="true" />
                 </span>
                 <span>{pri(label)}</span>
