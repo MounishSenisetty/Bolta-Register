@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Activity, Baby, CalendarDays, Droplet, HeartPulse, House, NotebookText, PenLine, Pill, Scale, Syringe, TriangleAlert, User, type LucideIcon } from 'lucide-react';
 import type { AskField, VisitDraft } from '../lib/types';
 import { SYMPTOM, UI, VISIT_TYPE, type Label, pri, sec } from '../lib/phrases';
-import { formatDateEn, formatDateHi, suggestedNextDue } from '../lib/dates';
+import { formatDateEn, formatDateHi } from '../lib/dates';
+import { REFERRAL_REASON, nextDueFor } from '../lib/flow';
 import { checkDanger } from '../lib/danger';
 
 /** One big number (month, BP, Hb). Red when that value triggered a danger rule. */
@@ -77,29 +78,40 @@ const FIELD_LABEL: Record<AskField, Label> = {
   beneficiary_name: UI.name, pregnancy_month: UI.pregMonth, bp: { hi: 'BP', en: 'Blood pressure' }, hb: { hi: 'Hb', en: 'Haemoglobin' }, vaccines_given: UI.vaccines,
 };
 
-export function ReviewCard({ draft: d, nameHi, today, manual, onSet }: {
-  draft: VisitDraft; nameHi?: string; today: string; manual: AskField[]; onSet: (p: Partial<VisitDraft>) => void;
+export function ReviewCard({ draft: d, nameHi, isChild, today, manual, onSet }: {
+  draft: VisitDraft; nameHi?: string; isChild?: boolean; today: string; manual: AskField[]; onSet: (p: Partial<VisitDraft>) => void;
 }) {
   const vac = d.vaccines_given.filter((v) => v !== 'unknown');
-  const next = d.next_due_date ?? suggestedNextDue(d.visit_type, today);
+  const due = nextDueFor(d, today); // same rule as the saved record: a danger sign means follow-up tomorrow
   const bp = d.bp_systolic !== null || d.bp_diastolic !== null ? `${d.bp_systolic ?? '?'}/${d.bp_diastolic ?? '?'}` : null;
   const danger = checkDanger(d);
   const showMonth = d.visit_type === 'ANC' || d.pregnancy_month !== null;
+  // BP and Hb are not taken for a child, or at a vaccine or newborn visit. A value she did report still shows.
+  const noVitals = isChild || d.visit_type === 'immunization' || d.visit_type === 'newborn';
+  const showBp = !noVitals || bp !== null;
+  const showHb = !noVitals || d.hb !== null;
+  const tiles = [showMonth, showBp, showHb].filter(Boolean).length;
+  const cols = ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3'][tiles];
   return (
     <div className="card divide-y divide-slate-100 py-2">
       <Row icon={User} label={UI.name} value={d.beneficiary_name ? (nameHi ? `${pri({ hi: nameHi, en: d.beneficiary_name })} · ${sec({ hi: nameHi, en: d.beneficiary_name })}` : d.beneficiary_name) : null} />
       <Row icon={House} label={UI.visitType} value={d.visit_type ? `${pri(VISIT_TYPE[d.visit_type])} / ${sec(VISIT_TYPE[d.visit_type])}` : null} />
-      <div className={'grid gap-2 py-3 ' + (showMonth ? 'grid-cols-3' : 'grid-cols-2')}>
-        {showMonth && <Tile icon={Baby} label={{ hi: UI.pregMonth.hi, en: 'Month' }} value={d.pregnancy_month} />}
-        <Tile icon={HeartPulse} label={{ hi: 'BP', en: 'Blood pr.' }} value={bp} danger={danger.includes('high_bp')} />
-        <Tile icon={Droplet} label={{ hi: 'Hb', en: 'Haemoglobin' }} value={d.hb} danger={danger.includes('severe_anaemia')} />
-      </div>
+      {tiles > 0 && (
+        <div className={'grid gap-2 py-3 ' + cols}>
+          {showMonth && <Tile icon={Baby} label={{ hi: UI.pregMonth.hi, en: 'Month' }} value={d.pregnancy_month} />}
+          {showBp && <Tile icon={HeartPulse} label={{ hi: 'BP', en: 'Blood pr.' }} value={bp} danger={danger.includes('high_bp')} />}
+          {showHb && <Tile icon={Droplet} label={{ hi: 'Hb', en: 'Haemoglobin' }} value={d.hb} danger={danger.includes('severe_anaemia')} />}
+        </div>
+      )}
       {d.weight_kg !== null && <Row icon={Scale} label={UI.weight} value={`${d.weight_kg} kg`} />}
       <Row icon={Activity} label={UI.symptoms} value={d.symptoms.length ? d.symptoms.map((s) => pri(SYMPTOM[s])).join(', ') : null}
         danger={d.symptoms.some((s) => danger.includes(s))} />
       <Row icon={Pill} label={UI.medicines} value={d.medicines.join(', ') || null} />
       {(d.visit_type === 'immunization' || d.vaccines_given.length > 0) && <Row icon={Syringe} label={UI.vaccines} value={vac.join(', ') || null} />}
-      <Row icon={CalendarDays} label={UI.nextDue} value={next ? <>{formatDateHi(next)} / {formatDateEn(next)}{!d.next_due_date && <span className="chip ml-2 bg-slate-100 text-sm text-slate-600">{pri(UI.suggested)} / {sec(UI.suggested)}</span>}</> : null} />
+      <Row icon={CalendarDays} label={UI.nextDue} value={due.date ? <>{formatDateHi(due.date)} / {formatDateEn(due.date)}
+        {due.reason === REFERRAL_REASON
+          ? <span className="chip ml-2 bg-red-100 text-sm text-red-700">{pri(UI.referralFollowUp)} / {sec(UI.referralFollowUp)}</span>
+          : due.suggested && <span className="chip ml-2 bg-slate-100 text-sm text-slate-600">{pri(UI.suggested)} / {sec(UI.suggested)}</span>}</> : null} />
       {d.notes && <Row icon={NotebookText} label={UI.notes} value={d.notes} />}
       {manual.map((f) => (
         <div key={f} className="space-y-2 py-3">

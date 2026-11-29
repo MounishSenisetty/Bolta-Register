@@ -41,7 +41,25 @@ function find(said: string[], pool: Beneficiary[]): Beneficiary[] {
   return exact.length ? exact : pool.filter((b) => fits(said, [b.name, b.nameHi], true));
 }
 
-export function matchName(said: string, list: Beneficiary[]): MatchResult {
+/**
+ * Of several same-name candidates, the one whose husband's full name (Roman or Devanagari) she already said,
+ * e.g. "Mohan Lal wali Sunita". Exact words first, then small spelling differences. null if none or several.
+ */
+export function husbandSaid(utterance: string, candidates: Beneficiary[]): string | null {
+  const words = normalize(utterance);
+  const said = (c: Beneficiary, fuzzy: boolean) => [c.husbandName, c.husbandNameHi].some((n) => {
+    const h = normalize(n);
+    return h.length > 0 && h.every((w) => words.some((x) => (fuzzy ? close(w, x) : w === x)));
+  });
+  for (const fuzzy of [false, true]) {
+    const hits = candidates.filter((c) => said(c, fuzzy));
+    if (hits.length) return hits.length === 1 ? hits[0].id : null;
+  }
+  return null;
+}
+
+/** `utterance` (optional): her full words, used to pick between same-name people without asking. */
+export function matchName(said: string, list: Beneficiary[], utterance?: string): MatchResult {
   const child = CHILD.exec(said.toLowerCase().trim());
   const adults = list.filter((b) => b.kind !== 'child');
   let found: Beneficiary[];
@@ -52,6 +70,8 @@ export function matchName(said: string, list: Beneficiary[]): MatchResult {
     found = find(normalize(said), adults);
   }
   if (found.length === 1) return { kind: 'one', id: found[0].id };
+  const picked = found.length > 1 && utterance ? husbandSaid(utterance, found) : null;
+  if (picked) return { kind: 'one', id: picked };
   return found.length ? { kind: 'many', ids: found.map((b) => b.id) } : { kind: 'none' };
 }
 

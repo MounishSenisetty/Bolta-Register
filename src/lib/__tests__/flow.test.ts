@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialFlow, reduce, type Effect, type FlowEvent, type FlowState } from '../flow';
+import { REFERRAL_REASON, initialFlow, nextDueFor, reduce, type Effect, type FlowEvent, type FlowState } from '../flow';
 import { seedBeneficiaries } from '../seed';
 import { emptyDraft, type VisitDraft } from '../types';
 
@@ -45,9 +45,10 @@ describe('record flow', () => {
     f.send({ type: 'ANSWER', text: 'haan' });
     expect(f.s.step).toBe('ALERT');
     const [rec] = f.saves();
-    expect(rec).toMatchObject({ beneficiaryId: 'b1', confirmed: true, dangerReasons: ['high_bp'], nextDue: '2026-12-28', nextDueSuggested: true });
+    // danger sign -> PHC referral follow-up tomorrow, not the routine +30 days
+    expect(rec).toMatchObject({ beneficiaryId: 'b1', confirmed: true, dangerReasons: ['high_bp'], nextDue: '2026-11-29', nextDueReason: REFERRAL_REASON });
     expect(f.said()).toContain('ये हाई-रिस्क केस है। आज ही PHC रेफर करें।');
-    expect(f.said().at(-1)).toBe('रिकॉर्ड सेव हो गया। अगली जाँच 28 दिसंबर को।');
+    expect(f.said().at(-1)).toBe('रिकॉर्ड सेव हो गया। अगली जाँच 29 नवंबर को।');
   });
 
   it('acceptance 2: BP 510 asks to confirm instead of saving; "nahi" clears and asks again', () => {
@@ -133,5 +134,30 @@ describe('record flow', () => {
     const [next, fx] = reduce(s, { type: 'EXTRACT_FAILED', retry: false });
     expect(next.step).toBe('IDLE');
     expect(fx).toContainEqual({ type: 'queue', utterance: 'Pooja ke ghar gayi BP 110 by 70', visitId: undefined });
+  });
+
+  it('husband name already said: picks that Sunita without asking', () => {
+    const f = run(() => SUNITA);
+    f.send({ type: 'ANSWER', text: 'Mohan Lal wali Sunita Devi ke ghar gayi, BP 150 by 100' });
+    expect(f.s.beneficiaryId).toBe('b2');
+    expect(f.said()).not.toContain('दो सुनीता हैं। राम प्रसाद वाली या मोहन लाल वाली?');
+    expect(f.s.step).toBe('ASK_MISSING'); // straight on to the missing Hb
+  });
+});
+
+describe('next due date', () => {
+  const today = '2026-11-28';
+  it('any danger sign: PHC referral follow-up tomorrow, even if she said a later date', () => {
+    expect(nextDueFor(d({ visit_type: 'ANC', bp_systolic: 150, bp_diastolic: 100 }), today))
+      .toEqual({ date: '2026-11-29', reason: REFERRAL_REASON, suggested: true });
+    expect(nextDueFor(d({ visit_type: 'ANC', hb: 6.5, next_due_date: '2026-12-20' }), today).date).toBe('2026-11-29');
+    expect(nextDueFor(d({ visit_type: 'newborn', symptoms: ['fever'] }), today).reason).toBe(REFERRAL_REASON);
+  });
+  it('no danger: the date she said, or the routine default for the visit type', () => {
+    expect(nextDueFor(d({ visit_type: 'ANC', bp_systolic: 110, bp_diastolic: 70 }), today))
+      .toEqual({ date: '2026-12-28', reason: 'ANC follow-up', suggested: true });
+    expect(nextDueFor(d({ visit_type: 'PNC', next_due_date: '2026-12-02' }), today))
+      .toEqual({ date: '2026-12-02', reason: 'PNC visit', suggested: false });
+    expect(nextDueFor(d({ visit_type: 'other' }), today)).toEqual({ date: null, reason: null, suggested: false });
   });
 });

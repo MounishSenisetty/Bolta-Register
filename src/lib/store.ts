@@ -73,9 +73,6 @@ export function setAlertSeen(id: string, seen: boolean) {
 export const addPending = (item: PendingItem) => write(K.p, [...getPending(), item]);
 
 const KIND_FOR: Record<VisitType, Beneficiary['kind']> = { ANC: 'pregnant', PNC: 'mother', newborn: 'child', immunization: 'child', other: 'mother' };
-const DUE_REASON: Record<VisitType, string | undefined> = {
-  ANC: 'ANC follow-up', PNC: 'PNC visit', newborn: 'Newborn check', immunization: 'Next vaccine', other: undefined,
-};
 
 /** Saves (or updates) a visit; creates/updates its ANM alert; on a confirmed visit, updates the person's due date. */
 export function saveVisit(rec: SaveRecord, now = new Date()): Visit {
@@ -104,7 +101,7 @@ export function saveVisit(rec: SaveRecord, now = new Date()): Visit {
     people = people.map((b) => (b.id !== bId ? b : {
       ...b,
       nextDueDate: rec.nextDue ?? undefined,
-      nextDueReason: rec.nextDue ? DUE_REASON[d.visit_type ?? 'other'] : undefined,
+      nextDueReason: rec.nextDueReason ?? undefined,
       highRisk: b.highRisk || rec.dangerReasons.length > 0,
       pregnancyMonth: d.pregnancy_month ?? b.pregnancyMonth,
     }));
@@ -136,9 +133,9 @@ export async function processPending(
         if (!isRetryable(e)) break; // still offline: try again later
         draft = { ...emptyDraft(), notes: item.utterance }; // AI could not read it: keep her words, never drop the visit
       }
-      const m = draft.beneficiary_name ? matchName(draft.beneficiary_name, getBeneficiaries()) : { kind: 'none' as const };
+      const m = draft.beneficiary_name ? matchName(draft.beneficiary_name, getBeneficiaries(), item.utterance) : { kind: 'none' as const };
       saveVisit({ visitId: item.visitId ?? newId(), beneficiaryId: m.kind === 'one' ? m.id : null, newBeneficiary: false, draft,
-        utterances: [item.utterance], dangerReasons: checkDanger(draft), nextDue: null, nextDueSuggested: false, confirmed: false });
+        utterances: [item.utterance], dangerReasons: checkDanger(draft), nextDue: null, nextDueReason: null, nextDueSuggested: false, confirmed: false });
       write(K.p, getPending().slice(1));
       sent++;
     }
