@@ -2,8 +2,8 @@
 // end to end with no API key. /api/extract uses this when GEMINI_API_KEY is unset or the Gemini call fails.
 // Pure TypeScript (no browser APIs), like the rest of src/lib. It only extracts; risk stays with checkDanger().
 import type { AskField, Symptom, VisitDraft, VisitType } from './types';
-import { emptyDraft } from './types';
-import { editDistance, normalize } from './match';
+import { emptyDraft } from './types.js'; // .js: loaded by api/extract.ts, which Vercel runs as ES modules
+import { editDistance, normalize } from './match.js';
 
 /** The subset of /api/extract's input the parser needs. `current` is merged; `askedField` is the field she just answered. */
 export interface LocalExtractInput {
