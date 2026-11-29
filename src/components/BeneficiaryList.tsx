@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+import { CalendarDays, ChevronDown, TriangleAlert } from 'lucide-react';
 import type { Beneficiary, Visit } from '../lib/types';
 import { KIND, UI, dueTask, dueWhen } from '../lib/phrases';
-import { formatDateEn, formatDateHi } from '../lib/dates';
+import { formatDateEn } from '../lib/dates';
+import { Avatar } from './BigButton';
 
 const lastVisit = (b: Beneficiary, visits: Visit[]) =>
   visits.filter((v) => v.beneficiaryId === b.id).sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
@@ -17,32 +19,37 @@ export function BeneficiaryList({ people, all, visits, today, onTap, children }:
         const last = lastVisit(b, visits);
         const when = b.nextDueDate ? dueWhen(b.nextDueDate, today) : null;
         const task = dueTask(b, all);
+        const chip = !when ? '' : when.late ? 'bg-red-600 text-white' : when.hi === 'आज' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700';
         return (
-          <li key={b.id} className={'card ' + (b.highRisk ? 'border-2 border-red-600' : '')}>
-            <button type="button" className="w-full text-left" onClick={() => onTap?.(b)} disabled={!onTap}>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xl font-extrabold" lang="hi">{b.nameHi}</span>
-                <span className="text-lg font-semibold text-slate-700">{b.name}</span>
-                {b.highRisk && <span className="chip bg-red-700 text-white">{UI.highRisk.hi} / {UI.highRisk.en}</span>}
-              </div>
-              <div className="mt-1 text-base text-slate-700">
-                {KIND[b.kind].hi} / {KIND[b.kind].en}
-                {b.husbandName && b.kind !== 'child' && <> · {UI.husband.hi}: <span lang="hi">{b.husbandNameHi}</span> ({b.husbandName})</>}
-              </div>
-              <div className="mt-1 text-base text-slate-700">
-                {UI.lastVisit.hi} / {UI.lastVisit.en}: {last ? formatDateEn(last.createdAt.slice(0, 10)) : '—'}
-              </div>
-              {b.nextDueDate && when && (
-                <div className="mt-2 flex items-start gap-2">
-                  <span className={'chip shrink-0 text-base ' + (when.late ? 'bg-red-700 text-white' : when.hi === 'आज' ? 'bg-brand-700 text-white' : 'bg-slate-200 text-ink')}>
-                    📅 {when.hi}
+          <li key={b.id} className={'card ' + (b.highRisk ? 'ring-2 ring-red-300' : '')}>
+            <button type="button" className="flex w-full items-start gap-3 text-left" onClick={() => onTap?.(b)} disabled={!onTap}>
+              <Avatar name={b.nameHi} tone={b.highRisk ? 'red' : 'brand'} />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-x-2">
+                  <span className="text-xl font-extrabold" lang="hi">{b.nameHi}</span>
+                  <span className="text-base font-semibold text-slate-500">{b.name}</span>
+                </span>
+                <span className="mt-0.5 block text-base text-slate-600">
+                  {KIND[b.kind].hi} / {KIND[b.kind].en}
+                  {b.husbandName && b.kind !== 'child' && <> · <span lang="hi">{b.husbandNameHi}</span></>}
+                </span>
+                {b.highRisk && (
+                  <span className="chip mt-2 bg-red-100 text-red-700"><TriangleAlert size={16} aria-hidden="true" />{UI.highRisk.hi} / {UI.highRisk.en}</span>
+                )}
+                {b.nextDueDate && when && (
+                  <span className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50 p-2">
+                    <span className={'chip shrink-0 text-base ' + chip}><CalendarDays size={16} aria-hidden="true" />{when.hi}</span>
+                    <span className="min-w-[10rem] flex-1 leading-tight">
+                      <span className="block text-lg font-bold" lang="hi">{task.hi}</span>
+                      <span className="block text-sm font-semibold text-slate-500">{when.en} · {task.en}</span>
+                    </span>
                   </span>
-                  <span className="text-lg font-bold leading-snug">
-                    <span lang="hi">{task.hi}</span>
-                    <span className="block text-sm font-medium text-slate-600">{when.en} · {task.en} · {formatDateHi(b.nextDueDate)}</span>
-                  </span>
-                </div>
-              )}
+                )}
+                {last && (
+                  <span className="mt-2 block text-sm font-semibold text-slate-500">{UI.lastVisit.hi} / {UI.lastVisit.en}: {formatDateEn(last.createdAt.slice(0, 10))}</span>
+                )}
+              </span>
+              {onTap && <ChevronDown className="mt-3 shrink-0 text-slate-400" aria-hidden="true" />}
             </button>
             {children?.(b)}
           </li>

@@ -1,9 +1,14 @@
+import { Baby, CalendarCheck, CircleHelp, ClipboardList, HeartHandshake, Stethoscope, Syringe, type LucideIcon } from 'lucide-react';
 import { UI, VISIT_TYPE } from '../lib/phrases';
+import { PageTitle } from '../components/BigButton';
 import { formatDateEn, todayISO } from '../lib/dates';
 import type { VisitType } from '../lib/types';
 import { useData } from '../components/useData';
 
 const ORDER: (VisitType | 'unknown')[] = ['ANC', 'PNC', 'newborn', 'immunization', 'other', 'unknown'];
+const ICON: Record<VisitType | 'unknown', LucideIcon> = {
+  ANC: Stethoscope, PNC: HeartHandshake, newborn: Baby, immunization: Syringe, other: ClipboardList, unknown: CircleHelp,
+};
 
 export default function Month() {
   const { visits, beneficiaries } = useData();
@@ -13,28 +18,32 @@ export default function Month() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold" lang="hi">{UI.claimHeading.hi}<span className="block text-base font-semibold text-slate-600">{UI.claimHeading.en}</span></h1>
-      {!groups.length && <p className="card text-lg">{UI.noVisits.hi} / {UI.noVisits.en}</p>}
-      {groups.map(({ t, list }) => (
+      <PageTitle icon={<CalendarCheck size={24} />} label={UI.claimHeading} />
+      {!groups.length && <p className="card text-center text-lg font-semibold text-slate-600">{UI.noVisits.hi} / {UI.noVisits.en}</p>}
+      {groups.map(({ t, list }) => { const Icon = ICON[t]; return (
         <section key={t} className="card">
-          <h2 className="flex items-center justify-between text-xl font-extrabold">
-            <span>{t === 'unknown' ? '?' : `${VISIT_TYPE[t].hi} / ${VISIT_TYPE[t].en}`}</span>
-            <span className="rounded-full bg-brand-700 px-4 py-1 text-white">{list.length}</span>
+          <h2 className="flex items-center gap-3">
+            <span className="icon-badge h-11 w-11 bg-brand-50 text-brand-700"><Icon size={22} aria-hidden="true" /></span>
+            <span className="flex-1 leading-tight">
+              <span className="block text-xl font-extrabold" lang="hi">{t === 'unknown' ? '?' : VISIT_TYPE[t].hi}</span>
+              <span className="block text-sm font-semibold text-slate-500">{t === 'unknown' ? '' : VISIT_TYPE[t].en}</span>
+            </span>
+            <span className="flex h-11 min-w-[2.75rem] items-center justify-center rounded-full bg-brand-600 px-3 text-xl font-extrabold text-white">{list.length}</span>
           </h2>
-          <ul className="mt-2 space-y-1 text-lg">
+          <ul className="mt-3 divide-y divide-slate-100 text-lg">
             {list.map((v) => {
               const b = beneficiaries.find((x) => x.id === v.beneficiaryId);
               return (
-                <li key={v.id}>
-                  • <span lang="hi">{b?.nameHi ?? v.beneficiary_name ?? '?'}</span> · {formatDateEn(v.createdAt.slice(0, 10))}
+                <li key={v.id} className="py-2">
+                  <span lang="hi" className="font-bold">{b?.nameHi ?? v.beneficiary_name ?? '?'}</span> · {formatDateEn(v.createdAt.slice(0, 10))}
                   {v.vaccines_given.filter((x) => x !== 'unknown').length > 0 && ` · ${v.vaccines_given.join(', ')}`}
-                  {!v.confirmed && <span className="chip ml-2 bg-amber-200 text-amber-900">{UI.unconfirmed.en}</span>}
+                  {!v.confirmed && <span className="chip ml-2 bg-amber-100 text-amber-900">{UI.unconfirmed.en}</span>}
                 </li>
               );
             })}
           </ul>
         </section>
-      ))}
+      ); })}
     </div>
   );
 }

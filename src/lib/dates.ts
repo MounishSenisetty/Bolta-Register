@@ -19,6 +19,10 @@ export const daysBetween = (from: string, to: string) =>
 export const formatDateHi = (iso: string) =>
   new Intl.DateTimeFormat('hi-IN', { day: 'numeric', month: 'long' }).format(new Date(iso + 'T00:00:00'));
 
+/** "शनिवार, 29 नवंबर" */
+export const formatLongHi = (iso: string) =>
+  new Intl.DateTimeFormat('hi-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso + 'T00:00:00'));
+
 /** "5 Dec" */
 export const formatDateEn = (iso: string) =>
   new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(iso + 'T00:00:00'));

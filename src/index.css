@@ -4,17 +4,20 @@
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-slate-50 text-ink font-sans antialiased; font-size: 18px; }
-  input, select, textarea { @apply w-full rounded-xl border-2 border-slate-400 bg-white px-4 py-3 text-lg text-ink focus:border-brand-600 focus:outline-none; }
-  textarea { min-height: 8rem; }
+  body { @apply bg-canvas text-ink font-sans antialiased; font-size: 18px; }
+  input, select, textarea {
+    @apply w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-lg text-ink placeholder:text-slate-400
+      focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100;
+  }
 }
 
 @layer components {
-  .card { @apply rounded-2xl bg-white border border-slate-200 p-4 shadow-sm; }
-  .btn { @apply inline-flex items-center justify-center gap-3 rounded-2xl px-5 py-2 min-h-[56px] text-lg font-bold transition-colors disabled:opacity-50; }
-  .btn-primary { @apply btn bg-brand-700 text-white active:bg-brand-900; }
-  .btn-secondary { @apply btn bg-white text-brand-700 border-2 border-brand-700 active:bg-brand-50; }
-  .btn-danger { @apply btn bg-red-700 text-white active:bg-red-900; }
-  .btn-ghost { @apply btn bg-slate-200 text-ink active:bg-slate-300; }
-  .chip { @apply inline-flex items-center rounded-full px-3 py-1 text-sm font-bold; }
+  .card { @apply rounded-3xl bg-white p-4 shadow-soft; }
+  .btn { @apply inline-flex items-center justify-center gap-3 rounded-2xl px-5 py-2 min-h-[56px] text-lg font-bold transition active:scale-[0.98] disabled:opacity-50; }
+  .btn-primary { @apply btn bg-brand-600 text-white shadow-lift active:bg-brand-700; }
+  .btn-secondary { @apply btn bg-white text-brand-700 ring-2 ring-inset ring-brand-200 active:bg-brand-50; }
+  .btn-danger { @apply btn bg-red-600 text-white active:bg-red-700; }
+  .btn-ghost { @apply btn bg-slate-100 text-ink active:bg-slate-200; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold; }
+  .icon-badge { @apply flex shrink-0 items-center justify-center rounded-2xl; }
 }

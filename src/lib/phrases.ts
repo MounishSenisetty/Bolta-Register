@@ -126,6 +126,15 @@ export const UI = {
   navPeople: { hi: 'लाभार्थी', en: 'People' },
   markSeen: { hi: 'देखा', en: 'Mark seen' },
   seenDone: { hi: 'देख लिया', en: 'Seen' },
+  namaste: { hi: 'नमस्ते', en: 'Namaste' },
+  speakHint: { hi: 'घर की विज़िट के बारे में बोलिए', en: 'Tell about a home visit' },
+  recordTitle: { hi: 'विज़िट दर्ज करें', en: 'Record a visit' },
+  dueToday: { hi: 'आज के काम', en: 'Due today' },
+  thisMonth: { hi: 'इस महीने', en: 'This month' },
+  listen: { hi: 'सुनें', en: 'Listen' },
+  back: { hi: 'वापस', en: 'Back' },
+  navMonth: { hi: 'महीना', en: 'Month' },
+  allCaughtUp: { hi: 'सब काम पूरे', en: 'All caught up' },
 } satisfies Record<string, Label>;
 
 /** When something is due, the way she would say it: "आज", "2 दिन देर", "10 दिन बाद". */

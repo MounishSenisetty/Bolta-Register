@@ -4,10 +4,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: { 50: '#e8f6f6', 100: '#c9ebeb', 500: '#0d8a8a', 600: '#0a7373', 700: '#085d5d', 900: '#06393b' },
-        ink: '#12262b',
+        brand: {
+          50: '#eef8f7', 100: '#d3eeeb', 200: '#a7ddd7', 300: '#6fc4bb', 400: '#3aa79c',
+          500: '#178b81', 600: '#0d756d', 700: '#0b5f59', 800: '#0a4b47', 900: '#083a37',
+        },
+        ink: '#10231f',
+        canvas: '#f3f6f5',
       },
       fontFamily: { sans: ['"Noto Sans"', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'] },
+      boxShadow: {
+        soft: '0 1px 2px rgba(16,35,31,0.06), 0 6px 20px -6px rgba(16,35,31,0.12)',
+        lift: '0 8px 24px -6px rgba(11,95,89,0.45)',
+      },
     },
   },
   plugins: [],

@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { RotateCcw, TriangleAlert, Users } from 'lucide-react';
 import { REASON, UI, VISIT_TYPE } from '../lib/phrases';
 import { formatDateEn, todayISO } from '../lib/dates';
 import { resetDemo } from '../lib/store';
-import { BigButton } from '../components/BigButton';
+import { BigButton, PageTitle } from '../components/BigButton';
 import { BeneficiaryList } from '../components/BeneficiaryList';
 import { useData } from '../components/useData';
 
@@ -14,16 +15,16 @@ export default function Beneficiaries() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold">{UI.beneficiaries.hi} <span className="block text-base font-semibold text-slate-600">{UI.beneficiaries.en}</span></h1>
+      <PageTitle icon={<Users size={24} />} label={UI.beneficiaries} />
       <BeneficiaryList people={beneficiaries} all={beneficiaries} visits={visits} today={todayISO()}
         onTap={(b) => setOpen(open === b.id ? null : b.id)}>
         {(b) => open === b.id && (
-          <ul className="mt-3 space-y-2 border-t border-slate-200 pt-3">
+          <ul className="ml-[3.75rem] mt-3 space-y-2">
             {visits.filter((v) => v.beneficiaryId === b.id).sort((x, y) => y.createdAt.localeCompare(x.createdAt)).map((v) => (
-              <li key={v.id} className="rounded-xl bg-slate-100 p-3 text-base">
+              <li key={v.id} className="rounded-2xl bg-slate-50 p-3 text-base ring-1 ring-slate-200">
                 <div className="font-bold">
                   {formatDateEn(v.createdAt.slice(0, 10))} · {v.visit_type ? `${VISIT_TYPE[v.visit_type].hi} / ${VISIT_TYPE[v.visit_type].en}` : '—'}
-                  {!v.confirmed && <span className="chip ml-2 bg-amber-200 text-amber-900">{UI.unconfirmed.hi} / {UI.unconfirmed.en}</span>}
+                  {!v.confirmed && <span className="chip ml-2 bg-amber-100 text-amber-900">{UI.unconfirmed.hi} / {UI.unconfirmed.en}</span>}
                 </div>
                 <div>
                   {v.bp_systolic !== null && `BP ${v.bp_systolic}/${v.bp_diastolic ?? '?'} · `}
@@ -32,7 +33,7 @@ export default function Beneficiaries() {
                   {v.vaccines_given.filter((x) => x !== 'unknown').join(', ')}
                 </div>
                 {v.dangerReasons.length > 0 && (
-                  <div className="font-bold text-red-700">🚨 {v.dangerReasons.map((r) => REASON[r]?.hi ?? r).join(', ')}</div>
+                  <div className="mt-1 flex items-center gap-1 font-bold text-red-700"><TriangleAlert size={16} aria-hidden="true" />{v.dangerReasons.map((r) => REASON[r]?.hi ?? r).join(', ')}</div>
                 )}
               </li>
             ))}
@@ -40,7 +41,7 @@ export default function Beneficiaries() {
           </ul>
         )}
       </BeneficiaryList>
-      <BigButton icon="♻️" variant="ghost" onClick={reset} label={UI.reset} />
+      <BigButton icon={<RotateCcw size={20} />} variant="ghost" onClick={reset} label={UI.reset} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { CalendarCheck, House, Mic, NotebookPen, Send, Siren, Users, VolumeX, X, type LucideIcon } from 'lucide-react';
 import { P, UI, type Label } from './lib/phrases';
 import { useData } from './components/useData';
 import { NO_HINDI_VOICE_EVENT, speak } from './voice/speak';
@@ -15,6 +16,8 @@ import Month from './pages/Month';
 export default function App() {
   const [noVoice, setNoVoice] = useState(false);
   const [sentNotice, setSentNotice] = useState(false);
+  const onRecord = useLocation().pathname === '/record'; // the chat screen has its own header and composer
+
   useEffect(() => {
     const on = () => setNoVoice(true);
     window.addEventListener(NO_HINDI_VOICE_EVENT, on);
@@ -33,27 +36,25 @@ export default function App() {
   }, []);
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-2xl flex-col pb-24">
-      <header className="bg-brand-700 px-4 py-1 text-white shadow">
-        <Link to="/" className="flex min-h-[56px] items-center gap-3">
-          <span className="text-2xl" aria-hidden="true">📒</span>
-          <span className="text-xl font-extrabold" lang="hi">{UI.appName.hi}</span>
-          <span className="text-base text-brand-100">{UI.appName.en}</span>
-        </Link>
-      </header>
-      {noVoice && (
-        <div role="status" className="bg-amber-100 px-4 py-3 text-lg font-semibold text-amber-900">
-          🔇 {P.noHindiVoice.show}
-          <button type="button" className="ml-3 underline" onClick={() => setNoVoice(false)}>OK</button>
-        </div>
+    <div className={'mx-auto flex min-h-screen max-w-2xl flex-col ' + (onRecord ? '' : 'pb-28')}>
+      {!onRecord && (
+        <header className="flex items-center gap-3 px-4 pb-1 pt-3">
+          <Link to="/" className="flex min-h-[56px] items-center gap-3">
+            <span className="icon-badge h-11 w-11 bg-brand-600 text-white shadow-lift"><NotebookPen size={22} /></span>
+            <span className="leading-tight">
+              <span className="block text-xl font-extrabold" lang="hi">{UI.appName.hi}</span>
+              <span className="block text-sm font-semibold text-slate-500">{UI.appName.en}</span>
+            </span>
+          </Link>
+        </header>
       )}
+      {noVoice && <Banner icon={VolumeX} tone="amber" onClose={() => setNoVoice(false)}>{P.noHindiVoice.show}</Banner>}
       {sentNotice && (
-        <div role="status" className="bg-green-100 px-4 py-3 text-lg font-semibold text-green-900">
-          📤 <span lang="hi">{P.pendingDone.speak}</span> <span className="text-base font-normal">{P.pendingDone.show}</span>
-          <button type="button" className="ml-3 underline" onClick={() => setSentNotice(false)}>OK</button>
-        </div>
+        <Banner icon={Send} tone="green" onClose={() => setSentNotice(false)}>
+          <span lang="hi">{P.pendingDone.speak}</span> <span className="font-normal">{P.pendingDone.show}</span>
+        </Banner>
       )}
-      <main className="flex-1 px-4 py-4">
+      <main className={onRecord ? 'flex flex-1 flex-col' : 'flex-1 px-4 py-3'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/record" element={<Record />} />
@@ -63,37 +64,65 @@ export default function App() {
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
-      <Footer />
-      <BottomNav />
+      {!onRecord && <Footer />}
+      {!onRecord && <BottomNav />}
     </div>
   );
 }
 
-const TABS: { to: string; icon: string; label: Label }[] = [
-  { to: '/', icon: '🏠', label: UI.home },
-  { to: '/record', icon: '🎤', label: UI.speak },
-  { to: '/beneficiaries', icon: '👩', label: UI.navPeople },
-  { to: '/anm', icon: '🚨', label: UI.navAlerts },
+function Banner({ icon: Icon, tone, onClose, children }: { icon: LucideIcon; tone: 'amber' | 'green'; onClose: () => void; children: React.ReactNode }) {
+  const cls = tone === 'amber' ? 'bg-amber-50 text-amber-900 ring-amber-200' : 'bg-green-50 text-green-900 ring-green-200';
+  return (
+    <div role="status" className={`mx-4 mt-2 flex items-center gap-3 rounded-2xl px-4 py-2 text-base font-semibold ring-1 ${cls}`}>
+      <Icon size={22} className="shrink-0" aria-hidden="true" />
+      <span className="flex-1">{children}</span>
+      <button type="button" onClick={onClose} aria-label="Close" className="flex h-14 w-14 shrink-0 items-center justify-center"><X size={22} /></button>
+    </div>
+  );
+}
+
+const TABS: { to: string; icon: LucideIcon; label: Label }[] = [
+  { to: '/', icon: House, label: UI.home },
+  { to: '/beneficiaries', icon: Users, label: UI.navPeople },
+  { to: '/record', icon: Mic, label: UI.speak },
+  { to: '/anm', icon: Siren, label: UI.navAlerts },
+  { to: '/month', icon: CalendarCheck, label: UI.navMonth },
 ];
 
-/** Always-visible tabs, so no screen is a dead end. */
+/** Always-visible tabs, with the main action (Speak) as a raised round button in the middle. */
 function BottomNav() {
   const unseen = useData().alerts.filter((a) => !a.seen).length;
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-slate-300 bg-white pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid max-w-2xl grid-cols-4">
-        {TABS.map((t) => (
-          <li key={t.to}>
-            <NavLink to={t.to} end className={({ isActive }) =>
-              'relative flex min-h-[64px] flex-col items-center justify-center text-sm font-bold leading-tight ' +
-              (isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-700')}>
-              <span className="text-2xl" aria-hidden="true">{t.icon}</span>
-              <span lang="hi">{t.label.hi}</span>
-              <span className="text-xs font-medium">{t.label.en}</span>
-              {t.to === '/anm' && unseen > 0 && (
-                <span className="absolute right-3 top-1 min-w-[1.5rem] rounded-full bg-red-700 px-1.5 text-center text-sm text-white">{unseen}</span>
-              )}
-            </NavLink>
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <ul className="mx-auto grid max-w-2xl grid-cols-5">
+        {TABS.map(({ to, icon: Icon, label }) => (
+          <li key={to} className="flex justify-center">
+            {to === '/record' ? (
+              <Link to={to} className="-mt-7 flex flex-col items-center text-sm font-bold text-brand-700">
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-600 text-white shadow-lift ring-4 ring-white">
+                  <Icon size={30} aria-hidden="true" />
+                </span>
+                <span lang="hi">{label.hi}</span>
+                <span className="text-xs font-semibold opacity-75">{label.en}</span>
+              </Link>
+            ) : (
+              <NavLink to={to} end className={({ isActive }) =>
+                'relative flex min-h-[68px] w-full flex-col items-center justify-center gap-0.5 text-sm font-bold leading-tight ' +
+                (isActive ? 'text-brand-700' : 'text-slate-500')}>
+                {({ isActive }) => (
+                  <>
+                    <span className={'flex h-8 w-14 items-center justify-center rounded-full ' + (isActive ? 'bg-brand-100' : '')}>
+                      <Icon size={22} aria-hidden="true" />
+                    </span>
+                    <span lang="hi">{label.hi}</span>
+                    <span className="text-xs font-semibold opacity-75">{label.en}</span>
+                    {to === '/anm' && unseen > 0 && (
+                      <span className="absolute right-2 top-1 min-w-[1.5rem] rounded-full bg-red-600 px-1.5 text-center text-sm text-white ring-2 ring-white">{unseen}</span>
+                    )}
+                  </>
+                )}
+              </NavLink>
+            )}
           </li>
         ))}
       </ul>
