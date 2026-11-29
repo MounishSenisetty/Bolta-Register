@@ -144,7 +144,7 @@ export default function Record() {
         {s.step === 'CONFIRM' && (
           <Indent>
             <div className="xl:hidden">{/* on wide screens the live panel shows it */}
-              <ReviewCard draft={s.draft} nameHi={person?.nameHi} today={s.today} manual={manualFields(s)}
+              <ReviewCard draft={s.draft} nameHi={person?.nameHi} isChild={person?.kind === 'child'} today={s.today} manual={manualFields(s)}
                 onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -183,7 +183,7 @@ export default function Record() {
           </span>
         </div>
         {s.utterances.length || s.step === 'CONFIRM' || finished ? (
-          <ReviewCard draft={s.draft} nameHi={person?.nameHi} today={s.today} manual={s.step === 'CONFIRM' ? manualFields(s) : []}
+          <ReviewCard draft={s.draft} nameHi={person?.nameHi} isChild={person?.kind === 'child'} today={s.today} manual={s.step === 'CONFIRM' ? manualFields(s) : []}
             onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
         ) : (
           <p className="card border-2 border-dashed border-slate-200 text-center text-lg font-semibold text-slate-500 shadow-none">

@@ -9,7 +9,10 @@ Object.assign(globalThis, {
     removeItem: (k: string) => void mem.delete(k),
   },
 });
-const { getAlerts, getBeneficiaries, getVisits, resetDemoIfNewDay } = await import('../store');
+const { getAlerts, getBeneficiaries, getVisits, resetDemoIfNewDay, saveVisit } = await import('../store');
+const { REFERRAL_REASON } = await import('../flow');
+const { dueTask } = await import('../phrases');
+const { emptyDraft } = await import('../types');
 
 describe('daily demo reset', () => {
   beforeEach(() => mem.clear());
@@ -34,5 +37,18 @@ describe('daily demo reset', () => {
     expect(getVisits()).toEqual([]);
     expect(getAlerts()).toEqual([]);
     expect(getBeneficiaries().find((b) => b.id === 'b1')?.nextDueDate).toBe('2026-11-29');
+  });
+});
+
+describe('saving a high-risk visit', () => {
+  beforeEach(() => mem.clear());
+  it('sets the person due tomorrow for the PHC referral follow-up', () => {
+    resetDemoIfNewDay('2026-11-28');
+    saveVisit({ visitId: 'v1', beneficiaryId: 'b1', newBeneficiary: false, utterances: ['...'],
+      draft: { ...emptyDraft(), beneficiary_name: 'Sunita Devi', visit_type: 'ANC', bp_systolic: 150, bp_diastolic: 100 },
+      dangerReasons: ['high_bp'], nextDue: '2026-11-29', nextDueReason: REFERRAL_REASON, nextDueSuggested: true, confirmed: true });
+    const sunita = getBeneficiaries().find((b) => b.id === 'b1')!;
+    expect(sunita).toMatchObject({ nextDueDate: '2026-11-29', nextDueReason: 'PHC referral follow-up', highRisk: true });
+    expect(dueTask(sunita, getBeneficiaries())).toEqual({ hi: 'सुनीता का PHC रेफरल फॉलो-अप', en: 'Sunita: PHC referral follow-up' });
   });
 });

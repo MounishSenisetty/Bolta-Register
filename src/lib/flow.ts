@@ -9,7 +9,7 @@ import { checkDanger } from './danger';
 import { matchHusband, matchName } from './match';
 import { outOfRange } from './ranges';
 import { parseYesNo } from './yesno';
-import { suggestedNextDue } from './dates';
+import { addDays, suggestedNextDue } from './dates';
 import { ASK, P, buildReadBack, confirmValue, savedPhrase, whichOne, type Phrase } from './phrases';
 
 export type Step = 'IDLE' | 'CAPTURE' | 'EXTRACTING' | 'MATCH_NAME' | 'ASK_MISSING' | 'CONFIRM_VALUE' | 'CONFIRM' | 'SAVED' | 'ALERT';
@@ -25,6 +25,7 @@ export interface SaveRecord {
   utterances: string[];
   dangerReasons: string[];
   nextDue: string | null;
+  nextDueReason: string | null; // e.g. "ANC follow-up", "PHC referral follow-up"
   nextDueSuggested: boolean;
   confirmed: boolean;
 }
@@ -136,7 +137,7 @@ const nameHi = (s: FlowState) => s.pool.find((b) => b.id === s.beneficiaryId)?.n
 function advance(s: FlowState): Out {
   if (!s.beneficiaryId && !s.newBeneficiary) {
     if (!s.draft.beneficiary_name) return say({ ...s, step: 'ASK_MISSING', askField: 'beneficiary_name' }, ASK.beneficiary_name);
-    const m = matchName(s.draft.beneficiary_name, s.pool);
+    const m = matchName(s.draft.beneficiary_name, s.pool, s.utterances.join(' '));
     if (m.kind === 'one') s = attach(s, m.id);
     else if (m.kind === 'many') {
       return say({ ...s, step: 'MATCH_NAME', candidates: m.ids }, whichOne(s.pool.filter((b) => m.ids.includes(b.id))));
@@ -161,12 +162,26 @@ function extract(s: FlowState, text: string, question?: string): Out {
   ];
 }
 
+export const REFERRAL_REASON = 'PHC referral follow-up';
+const DUE_REASON: Record<VisitType, string | null> = {
+  ANC: 'ANC follow-up', PNC: 'PNC visit', newborn: 'Newborn check', immunization: 'Next vaccine', other: null,
+};
+
+/**
+ * The next due date and why. Any danger sign: follow up tomorrow on the PHC referral (overrides the routine date).
+ * Otherwise the date she said, or the demo default for the visit type ("suggested").
+ */
+export function nextDueFor(d: VisitDraft, today: string): { date: string | null; reason: string | null; suggested: boolean } {
+  if (checkDanger(d).length) return { date: addDays(today, 1), reason: REFERRAL_REASON, suggested: true };
+  const date = d.next_due_date ?? suggestedNextDue(d.visit_type, today);
+  return { date, reason: date ? DUE_REASON[d.visit_type ?? 'other'] : null, suggested: !d.next_due_date && !!date };
+}
+
 function record(s: FlowState, confirmed: boolean): SaveRecord {
-  const reasons = checkDanger(s.draft);
-  const nextDue = confirmed ? (s.draft.next_due_date ?? suggestedNextDue(s.draft.visit_type, s.today)) : null;
+  const due = confirmed ? nextDueFor(s.draft, s.today) : { date: null, reason: null, suggested: false };
   return {
-    visitId: s.visitId, beneficiaryId: s.beneficiaryId, newBeneficiary: s.newBeneficiary, draft: s.draft,
-    utterances: s.utterances, dangerReasons: reasons, nextDue, nextDueSuggested: confirmed && !s.draft.next_due_date && !!nextDue, confirmed,
+    visitId: s.visitId, beneficiaryId: s.beneficiaryId, newBeneficiary: s.newBeneficiary, draft: s.draft, utterances: s.utterances,
+    dangerReasons: checkDanger(s.draft), nextDue: due.date, nextDueReason: due.reason, nextDueSuggested: due.suggested, confirmed,
   };
 }
 

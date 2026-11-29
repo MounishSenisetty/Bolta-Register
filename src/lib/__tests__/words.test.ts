@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchHusband, matchName } from '../match';
+import { husbandSaid, matchHusband, matchName } from '../match';
 import { parseYesNo } from '../yesno';
 import { buildBriefing, buildReadBack, savedPhrase } from '../phrases';
 import { seedBeneficiaries } from '../seed';
@@ -27,6 +27,20 @@ describe('matchName', () => {
   });
   it('no match', () => {
     expect(matchName('Kamla', people)).toEqual({ kind: 'none' });
+  });
+  it('two Sunitas, but she already said the husband: pick that one without asking', () => {
+    expect(matchName('Sunita Devi', people, 'Mohan Lal wali Sunita Devi ke ghar gayi')).toEqual({ kind: 'one', id: 'b2' });
+    expect(matchName('Sunita Devi', people, 'Ram Prasad ki patni Sunita, BP 150 by 100')).toEqual({ kind: 'one', id: 'b1' });
+    expect(matchName('सुनीता देवी', people, 'मोहन लाल वाली सुनीता के घर गई')).toEqual({ kind: 'one', id: 'b2' });
+    expect(matchName('Sunita Devi', people, 'Mohan Laal wali Sunita')).toEqual({ kind: 'one', id: 'b2' }); // small spelling slip
+  });
+  it('still asks when no husband, only part of a name, or both husbands are in the utterance', () => {
+    const both = { kind: 'many', ids: ['b1', 'b2'] };
+    expect(matchName('Sunita Devi', people, 'Sunita Devi ke ghar gayi, BP 150 by 100')).toEqual(both);
+    expect(matchName('Sunita Devi', people, 'Mohan wali Sunita')).toEqual(both); // "Mohan Lal" needs both words
+    expect(matchName('Sunita Devi', people, 'Ram Prasad aur Mohan Lal dono ki Sunita')).toEqual(both);
+    expect(matchName('Sunita Devi', people)).toEqual(both); // no utterance given
+    expect(husbandSaid('Rajesh wali', [byId('b1'), byId('b2')])).toBeNull();
   });
   it('husband reply picks the right Sunita', () => {
     const two = [byId('b1'), byId('b2')];
