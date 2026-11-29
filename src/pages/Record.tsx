@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Check, CircleCheck, CloudOff, Hand, Mic, NotebookPen, PenLine, RotateCcw, Siren, ThumbsUp, User, Volume2 } from 'lucide-react';
 import { initialFlow, manualFields, reduce, type Effect, type FlowEvent, type FlowState } from '../lib/flow';
-import { P, UI } from '../lib/phrases';
+import { P, UI, type Phrase } from '../lib/phrases';
 import { todayISO } from '../lib/dates';
 import { addPending, getBeneficiaries, newId, saveVisit } from '../lib/store';
 import { ExtractError, extractVisit, lite } from '../api';
@@ -9,17 +11,30 @@ import { AnswerBox } from '../components/AnswerBox';
 import { AlertBanner } from '../components/AlertBanner';
 import { BigButton } from '../components/BigButton';
 import { ReviewCard } from '../components/ReviewCard';
+import { Footer } from '../components/Footer';
 
 const DEMO_SENTENCE = 'Sunita Devi ke ghar gayi, saatvan mahina, BP 150 by 100, pairon mein sujan hai, IFA le rahi hai';
 const WAITING = ['MATCH_NAME', 'ASK_MISSING', 'CONFIRM_VALUE', 'CONFIRM', 'EXTRACTING'];
 
+/** One line of the conversation. The reducer owns the flow; this log only remembers what was said, for the screen. */
+type MsgBody =
+  | { who: 'app' | 'notice' | 'done'; phrase: Phrase }
+  | { who: 'me'; text: string }
+  | { who: 'alert'; reasons: string[] };
+type Msg = MsgBody & { id: number };
+
 export default function Record() {
   const [s, setS] = useState<FlowState>(initialFlow);
+  const [log, setLog] = useState<Msg[]>([]);
   const ref = useRef(s);
   const voiceGen = useRef(0);
+  const msgId = useRef(0);
+
+  const push = (m: MsgBody) => setLog((l) => [...l, { ...m, id: ++msgId.current }]);
 
   // ponytail: effects run straight from dispatch; useReducer would need a separate effect queue for the same thing.
   const dispatch = (e: FlowEvent) => {
+    if (e.type === 'START') setLog([]);
     const [next, fx] = reduce(ref.current, e);
     ref.current = next;
     setS(next);
@@ -32,7 +47,13 @@ export default function Record() {
       const gen = ++voiceGen.current; // a newer prompt cancels the rest of an older one
       phrases.reduce((p, t) => p.then(() => (gen === voiceGen.current ? speak(t) : undefined)), Promise.resolve());
     }
+    const st = ref.current;
     for (const f of fx) {
+      if (f.type === 'say') {
+        if (f.phrase === P.unclear) push({ who: 'notice', phrase: f.phrase });
+        else if (f.phrase === P.highRisk) push({ who: 'alert', reasons: st.dangerReasons });
+        else push({ who: (st.step === 'SAVED' || st.step === 'ALERT') && f.phrase === st.prompt ? 'done' : 'app', phrase: f.phrase });
+      }
       if (f.type === 'save') {
         saveVisit(f.record);
         if (f.record.confirmed && f.record.dangerReasons.length) navigator.vibrate?.(400);
@@ -52,8 +73,9 @@ export default function Record() {
     return () => dispatch({ type: 'TIMEOUT' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Each new question starts at the top, so the question and its buttons are what she sees.
-  useEffect(() => { window.scrollTo(0, 0); }, [s.step, s.prompt]);
+  // Keep the newest message and its buttons in view, like a chat. Scroll to the very bottom of the page: anything
+  // higher would leave the newest message under the pinned composer.
+  useEffect(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }); }, [log.length, s.step]);
 
   // Safety rule: 60 s without confirming.
   useEffect(() => {
@@ -62,98 +84,142 @@ export default function Record() {
     return () => clearTimeout(t);
   }, [s.step, s.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const answer = (text: string) => dispatch({ type: 'ANSWER', text });
+  const answer = (text: string) => {
+    if (text.trim()) push({ who: 'me', text: text.trim() });
+    dispatch({ type: 'ANSWER', text });
+  };
+  const pick = (id: string, said: string) => { push({ who: 'me', text: said }); dispatch({ type: 'PICK', id }); };
+  const restart = () => dispatch({ type: 'START', visitId: newId(), today: todayISO() });
+
   const person = s.pool.find((b) => b.id === s.beneficiaryId);
   const boxKey = `${s.step}-${s.questions}-${s.askField}-${s.utterances.length}`;
+  const finished = s.step === 'SAVED' || s.step === 'ALERT' || s.step === 'IDLE';
+  const hasButtons = s.step === 'MATCH_NAME' || s.step === 'CONFIRM_VALUE' || s.step === 'CONFIRM';
 
   return (
-    <div className="space-y-4">
-      {s.step === 'ALERT' && <AlertBanner reasons={s.dangerReasons} />}
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-10 flex items-center gap-2 bg-canvas/95 px-2 py-1 backdrop-blur">
+        <Link to="/" aria-label={`${UI.back.hi} / ${UI.back.en}`} className="flex h-14 w-14 items-center justify-center rounded-full active:bg-slate-200">
+          <ArrowLeft size={26} aria-hidden="true" />
+        </Link>
+        <span className="leading-tight">
+          <span className="block text-xl font-extrabold" lang="hi">{UI.recordTitle.hi}</span>
+          <span className="block text-sm font-semibold text-slate-500">{UI.recordTitle.en}</span>
+        </span>
+      </header>
 
-      {s.notice && (
-        <div role="alert" className="card border-2 border-amber-500 bg-amber-50">
-          <p className="text-xl font-bold" lang="hi">🔁 {s.notice.speak}</p>
-          <p className="text-base text-slate-700">{s.notice.show}</p>
-        </div>
-      )}
+      <div className="flex-1 space-y-3 px-3 pb-4 pt-2" aria-live="polite">
+        {log.map((m) => <Bubble key={m.id} m={m} />)}
 
-      {s.prompt && (
-        <div aria-live="polite" className={'card ' + (s.step === 'SAVED' ? 'border-2 border-green-600 bg-green-50 text-center' : s.step === 'ALERT' ? '' : 'bg-brand-50')}>
-          {s.step === 'SAVED' && <p className="text-6xl" aria-hidden="true">✅</p>}
-          <div className={'flex items-start gap-3 ' + (s.step === 'SAVED' ? 'justify-center text-left' : '')}>
-            <div className="min-w-0 flex-1">
-              <p className="text-2xl font-extrabold leading-snug" lang="hi">{s.prompt.speak}</p>
-              <p className="mt-1 text-base text-slate-700">{s.prompt.show}</p>
+        {s.step === 'EXTRACTING' && (
+          <Row>
+            <div className="rounded-3xl rounded-tl-lg bg-white px-5 py-4 shadow-soft" role="status" aria-label={UI.thinking.en}>
+              <span className="flex gap-1.5">{[0, 150, 300].map((d) => <span key={d} className="h-2.5 w-2.5 animate-bounce rounded-full bg-brand-400" style={{ animationDelay: `${d}ms` }} />)}</span>
             </div>
-            <button type="button" onClick={() => speak(s.prompt!.speak)} aria-label={`${UI.playAgain.hi} / ${UI.playAgain.en}`}
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-2xl shadow ring-2 ring-brand-700">🔊</button>
+          </Row>
+        )}
+
+        {/* Tap answers for the current question, attached under its bubble. */}
+        {s.step === 'MATCH_NAME' && (
+          <Indent>
+            {s.candidates.length ? s.pool.filter((b) => s.candidates.includes(b.id)).map((b) => (
+              <BigButton key={b.id} variant="secondary" icon={<User size={20} />} onClick={() => pick(b.id, `${b.husbandNameHi} वाली`)}
+                label={{ hi: `${b.husbandNameHi} वाली`, en: `${b.name}, husband ${b.husbandName}` }} />
+            )) : <YesNo onAnswer={answer} />}
+          </Indent>
+        )}
+        {s.step === 'CONFIRM_VALUE' && <Indent><YesNo onAnswer={answer} /></Indent>}
+        {s.step === 'ASK_MISSING' && s.askField === 'beneficiary_name' && (
+          <Indent>
+            <p className="px-1 text-base font-bold text-slate-600">{UI.pickPerson.hi} / {UI.pickPerson.en}</p>
+            {getBeneficiaries().map((b) => (
+              <BigButton key={b.id} variant="secondary" icon={<User size={20} />} onClick={() => pick(b.id, b.nameHi)}
+                label={{ hi: b.nameHi, en: `${b.name}${b.husbandName ? ', ' + b.husbandName : ''}` }} />
+            ))}
+          </Indent>
+        )}
+        {s.step === 'CONFIRM' && (
+          <Indent>
+            <ReviewCard draft={s.draft} nameHi={person?.nameHi} today={s.today} manual={manualFields(s)}
+              onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
+            <div className="grid grid-cols-2 gap-2">
+              <BigButton label={UI.correct} icon={<ThumbsUp size={20} />} onClick={() => answer('सही है')} />
+              <BigButton label={UI.change} icon={<PenLine size={20} />} variant="ghost" onClick={() => answer('बदलो')} />
+            </div>
+          </Indent>
+        )}
+
+        <Footer />
+      </div>
+
+      {/* Composer (or the next action once the visit is saved), always at the thumb. */}
+      <div className="sticky bottom-0 z-10 border-t border-slate-200 bg-white/95 px-3 pt-3 backdrop-blur pb-[max(env(safe-area-inset-bottom),12px)]">
+        {finished ? (
+          <div className="space-y-2">
+            <BigButton icon={<Mic size={22} />} label={s.step === 'IDLE' ? UI.speak : UI.nextVisit} onClick={restart} />
+            {s.step === 'ALERT' && <BigButton icon={<Siren size={20} />} variant="danger" to="/anm" label={UI.alerts} />}
           </div>
-        </div>
-      )}
-
-      {s.step === 'EXTRACTING' && (
-        <div className="card flex items-center gap-3 text-xl font-bold" role="status">
-          <span className="h-8 w-8 animate-spin rounded-full border-4 border-brand-100 border-t-brand-700" />
-          {UI.thinking.hi} / {UI.thinking.en}
-        </div>
-      )}
-
-      {/* Tap answers come first, right under the question; the answer box (Wispr Flow / mic) follows. */}
-      {s.step === 'MATCH_NAME' && (s.candidates.length ? (
-        <div className="space-y-3">
-          {s.pool.filter((b) => s.candidates.includes(b.id)).map((b) => (
-            <BigButton key={b.id} variant="secondary" icon="👩" onClick={() => dispatch({ type: 'PICK', id: b.id })}
-              label={{ hi: `${b.husbandNameHi} वाली`, en: `${b.name}, husband ${b.husbandName}` }} />
-          ))}
-        </div>
-      ) : <YesNo onAnswer={answer} />)}
-
-      {s.step === 'CONFIRM_VALUE' && <YesNo onAnswer={answer} />}
-
-      {s.step === 'CONFIRM' && (
-        <div className="grid grid-cols-2 gap-3">
-          <BigButton label={UI.correct} icon="👍" onClick={() => answer('सही')} />
-          <BigButton label={UI.change} icon="✏️" variant="ghost" onClick={() => answer('बदलो')} />
-        </div>
-      )}
-
-      {s.step === 'CAPTURE' && <AnswerBox key={boxKey} onSubmit={answer} demoText={DEMO_SENTENCE} />}
-      {s.step === 'ASK_MISSING' && <AnswerBox key={boxKey} onSubmit={answer} />}
-
-      {s.step === 'CONFIRM' && (
-        <ReviewCard draft={s.draft} nameHi={person?.nameHi} today={s.today} manual={manualFields(s)}
-          onSet={(patch) => dispatch({ type: 'SET_FIELDS', patch })} />
-      )}
-
-      {(s.step === 'MATCH_NAME' || s.step === 'CONFIRM_VALUE' || s.step === 'CONFIRM') && <AnswerBox key={boxKey} onSubmit={answer} compact />}
-
-      {s.step === 'ASK_MISSING' && s.askField === 'beneficiary_name' && (
-        <div className="space-y-2">
-          <p className="font-bold">{UI.pickPerson.hi} / {UI.pickPerson.en}</p>
-          {getBeneficiaries().map((b) => (
-            <BigButton key={b.id} variant="secondary" onClick={() => dispatch({ type: 'PICK', id: b.id })}
-              label={{ hi: b.nameHi, en: `${b.name}${b.husbandName ? ', ' + b.husbandName : ''}` }} />
-          ))}
-        </div>
-      )}
-
-      {(s.step === 'SAVED' || s.step === 'ALERT' || s.step === 'IDLE') && (
-        <div className="space-y-3">
-          <BigButton big icon="🎤" label={s.step === 'IDLE' ? UI.speak : UI.nextVisit} onClick={() => dispatch({ type: 'START', visitId: newId(), today: todayISO() })} />
-          {s.step === 'ALERT' && <BigButton icon="🚨" variant="danger" to="/anm" label={UI.alerts} />}
-        </div>
-      )}
-
-      {s.step === 'IDLE' && s.prompt === P.queued && <p className="text-base text-slate-700">⏳ {UI.pending.hi} / {UI.pending.en}</p>}
+        ) : (
+          <AnswerBox key={boxKey} onSubmit={answer} compact={hasButtons} disabled={s.step === 'EXTRACTING'}
+            demoText={s.step === 'CAPTURE' ? DEMO_SENTENCE : undefined} />
+        )}
+      </div>
     </div>
+  );
+}
+
+const Row = ({ children }: { children: React.ReactNode }) => (
+  <div className="flex items-end gap-2">
+    <span className="icon-badge mb-1 h-9 w-9 rounded-full bg-brand-600 text-white" aria-hidden="true"><NotebookPen size={16} /></span>
+    {children}
+  </div>
+);
+
+const Indent = ({ children }: { children: React.ReactNode }) => <div className="ml-11 space-y-2">{children}</div>;
+
+function Bubble({ m }: { m: Msg }) {
+  if (m.who === 'me') {
+    return (
+      <div className="flex justify-end">
+        <p className="max-w-[85%] rounded-3xl rounded-tr-lg bg-brand-600 px-4 py-3 text-lg font-semibold text-white shadow-soft" lang="hi">{m.text}</p>
+      </div>
+    );
+  }
+  if (m.who === 'alert') return <AlertBanner reasons={m.reasons} />;
+  if (m.who === 'notice') {
+    return (
+      <div className="flex justify-center">
+        <p className="flex items-center gap-2 rounded-full bg-amber-50 px-4 py-2 text-base font-bold text-amber-900 ring-1 ring-amber-200" lang="hi">
+          <RotateCcw size={18} aria-hidden="true" />{m.phrase.speak}
+        </p>
+      </div>
+    );
+  }
+  const done = m.who === 'done';
+  const queued = m.phrase === P.queued;
+  return (
+    <Row>
+      {/* The whole bubble is the replay button: a big, easy target. */}
+      <button type="button" onClick={() => speak(m.phrase.speak)} aria-label={`${UI.playAgain.en}: ${m.phrase.show}`}
+        className={'max-w-[85%] rounded-3xl rounded-tl-lg px-4 py-3 text-left shadow-soft active:scale-[0.99] ' +
+          (done ? 'bg-green-50 ring-2 ring-green-500' : queued ? 'bg-amber-50 ring-1 ring-amber-200' : 'bg-white')}>
+        {done && <CircleCheck size={40} className="mb-1 text-green-600" aria-hidden="true" />}
+        {queued && <CloudOff size={28} className="mb-1 text-amber-700" aria-hidden="true" />}
+        <span className="block text-xl font-bold leading-snug" lang="hi">{m.phrase.speak}</span>
+        <span className="mt-1 flex items-end justify-between gap-3">
+          <span className="text-sm text-slate-500">{m.phrase.show}</span>
+          <Volume2 size={18} className="shrink-0 text-brand-500" aria-hidden="true" />
+        </span>
+      </button>
+    </Row>
   );
 }
 
 function YesNo({ onAnswer }: { onAnswer: (t: string) => void }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <BigButton label={UI.yes} icon="👍" onClick={() => onAnswer('हाँ')} />
-      <BigButton label={UI.no} icon="✋" variant="ghost" onClick={() => onAnswer('नहीं')} />
+    <div className="grid grid-cols-2 gap-2">
+      <BigButton label={UI.yes} icon={<Check size={20} strokeWidth={3} />} onClick={() => onAnswer('हाँ')} />
+      <BigButton label={UI.no} icon={<Hand size={20} />} variant="ghost" onClick={() => onAnswer('नहीं')} />
     </div>
   );
 }

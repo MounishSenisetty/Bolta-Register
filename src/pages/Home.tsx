@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UI, buildBriefing, isDue, type Phrase } from '../lib/phrases';
-import { todayISO } from '../lib/dates';
+import { CalendarCheck, ChevronRight, ClipboardList, CloudOff, Mic, Siren, Volume2, type LucideIcon } from 'lucide-react';
+import { UI, buildBriefing, isDue, type Label, type Phrase } from '../lib/phrases';
+import { formatLongHi, todayISO } from '../lib/dates';
 import { speak } from '../voice/speak';
-import { BigButton } from '../components/BigButton';
 import { BeneficiaryList } from '../components/BeneficiaryList';
 import { useData } from '../components/useData';
 
@@ -13,6 +13,7 @@ export default function Home() {
   const today = todayISO();
   const due = beneficiaries.filter((b) => isDue(b, today)).sort((a, b) => (a.nextDueDate ?? '').localeCompare(b.nextDueDate ?? ''));
   const unseen = alerts.filter((a) => !a.seen).length;
+  const monthVisits = visits.filter((v) => v.createdAt.slice(0, 7) === today.slice(0, 7)).length;
 
   const brief = () => {
     const p = buildBriefing(beneficiaries, today);
@@ -21,31 +22,74 @@ export default function Home() {
   };
 
   return (
-    <div className="space-y-4">
-      {unseen > 0 && (
-        <Link to="/anm" className="btn-danger w-full justify-between">
-          <span>🚨 {UI.alerts.hi} / {UI.alerts.en}</span>
-          <span className="rounded-full bg-white px-3 py-1 text-xl font-extrabold text-red-700">{unseen}</span>
+    <div className="space-y-5">
+      {/* Hero: greeting + the one main action */}
+      <section className="rounded-[2rem] bg-gradient-to-br from-brand-600 to-brand-800 p-5 text-white shadow-lift">
+        <p className="text-2xl font-extrabold" lang="hi">{UI.namaste.hi} 🙏</p>
+        <p className="text-base font-semibold text-brand-100" lang="hi">{formatLongHi(today)}</p>
+        <Link to="/record" className="mt-4 flex min-h-[88px] items-center gap-4 rounded-3xl bg-white p-4 text-ink shadow-soft active:scale-[0.98]">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-lift"><Mic size={32} aria-hidden="true" /></span>
+          <span className="leading-tight">
+            <span className="block text-3xl font-extrabold text-brand-700" lang="hi">{UI.speak.hi}</span>
+            <span className="block text-base font-semibold text-slate-500"><span lang="hi">{UI.speakHint.hi}</span> · {UI.speakHint.en}</span>
+          </span>
         </Link>
+      </section>
+
+      {/* Today at a glance */}
+      <section className="grid grid-cols-3 gap-3">
+        <Stat icon={CalendarCheck} value={due.length} label={UI.dueToday} />
+        <Stat icon={Siren} value={unseen} label={UI.navAlerts} to="/anm" alert={unseen > 0} />
+        <Stat icon={ClipboardList} value={monthVisits} label={UI.thisMonth} to="/month" />
+      </section>
+
+      {pending.length > 0 && (
+        <p className="flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-base font-semibold text-amber-900 ring-1 ring-amber-200">
+          <CloudOff size={22} aria-hidden="true" /> {pending.length} {UI.pending.hi} / {UI.pending.en}
+        </p>
       )}
-      <BigButton big icon="🎤" to="/record" label={UI.speak} />
-      <BigButton icon="📋" variant="secondary" onClick={brief} label={UI.todayWork} />
+
+      {/* Spoken briefing */}
+      <button type="button" onClick={brief} className="card flex w-full items-center gap-4 text-left active:scale-[0.99]">
+        <span className="icon-badge h-12 w-12 bg-brand-50 text-brand-700"><Volume2 size={24} aria-hidden="true" /></span>
+        <span className="flex-1 leading-tight">
+          <span className="block text-xl font-extrabold" lang="hi">{UI.todayWork.hi}</span>
+          <span className="block text-base font-semibold text-slate-500">{UI.listen.hi} · {UI.todayWork.en}</span>
+        </span>
+        <ChevronRight className="text-slate-400" aria-hidden="true" />
+      </button>
       {briefing && (
-        <div className="card bg-brand-50" aria-live="polite">
-          <p className="text-xl font-bold" lang="hi">{briefing.speak}</p>
-          <p className="text-base text-slate-700">{briefing.show}</p>
+        <div className="rounded-3xl bg-brand-50 p-4 ring-1 ring-brand-100" aria-live="polite">
+          <p className="text-xl font-bold leading-snug" lang="hi">{briefing.speak}</p>
+          <p className="mt-1 text-base text-slate-600">{briefing.show}</p>
         </div>
       )}
-      {pending.length > 0 && <p className="card text-base">⏳ {pending.length} {UI.pending.hi} / {UI.pending.en}</p>}
 
-      <h2 className="pt-2 text-xl font-extrabold">{UI.dueList.hi} <span className="block text-base font-semibold text-slate-600">{UI.dueList.en}</span></h2>
-      {due.length ? <BeneficiaryList people={due} all={beneficiaries} visits={visits} today={today} />
-        : <p className="card text-lg">{UI.nothingDue.hi} / {UI.nothingDue.en}</p>}
+      <section>
+        <h2 className="mb-3 px-1 leading-tight">
+          <span className="block text-xl font-extrabold" lang="hi">{UI.dueList.hi}</span>
+          <span className="block text-sm font-semibold text-slate-500">{UI.dueList.en}</span>
+        </h2>
+        {due.length ? <BeneficiaryList people={due} all={beneficiaries} visits={visits} today={today} />
+          : <p className="card text-center text-lg font-semibold text-slate-600">✓ {UI.allCaughtUp.hi} / {UI.allCaughtUp.en}</p>}
+      </section>
 
-      <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-        <BigButton icon="👩" variant="ghost" to="/beneficiaries" label={UI.beneficiaries} />
-        <BigButton icon="🗓️" variant="ghost" to="/month" label={UI.month} />
-      </div>
+      <Link to="/beneficiaries" className="card flex items-center justify-between text-lg font-bold text-brand-700">
+        <span>{UI.beneficiaries.hi} / {UI.beneficiaries.en}</span><ChevronRight aria-hidden="true" />
+      </Link>
     </div>
   );
+}
+
+function Stat({ icon: Icon, value, label, to, alert }: { icon: LucideIcon; value: number; label: Label; to?: string; alert?: boolean }) {
+  const body = (
+    <>
+      <span className={'icon-badge h-10 w-10 ' + (alert ? 'bg-red-100 text-red-600' : 'bg-brand-50 text-brand-700')}><Icon size={20} aria-hidden="true" /></span>
+      <span className={'mt-2 block text-3xl font-extrabold ' + (alert ? 'text-red-600' : '')}>{value}</span>
+      <span className="block text-sm font-bold leading-tight" lang="hi">{label.hi}</span>
+      <span className="block text-xs font-semibold text-slate-500">{label.en}</span>
+    </>
+  );
+  const cls = 'card flex min-h-[56px] flex-col items-start p-3 ' + (alert ? 'ring-2 ring-red-200' : '');
+  return to ? <Link to={to} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
