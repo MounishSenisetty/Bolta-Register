@@ -9,7 +9,7 @@ Object.assign(globalThis, {
     removeItem: (k: string) => void mem.delete(k),
   },
 });
-const { getAlerts, getBeneficiaries, getVisits, resetDemoIfNewDay, saveVisit } = await import('../store');
+const { getAlerts, getBeneficiaries, getVisits, resetDemoFromUrl, resetDemoIfNewDay, saveVisit } = await import('../store');
 const { REFERRAL_REASON } = await import('../flow');
 const { dueTask } = await import('../phrases');
 const { emptyDraft } = await import('../types');
@@ -50,5 +50,21 @@ describe('saving a high-risk visit', () => {
     const sunita = getBeneficiaries().find((b) => b.id === 'b1')!;
     expect(sunita).toMatchObject({ nextDueDate: '2026-11-29', nextDueReason: 'PHC referral follow-up', highRisk: true });
     expect(dueTask(sunita, getBeneficiaries())).toEqual({ hi: 'सुनीता का PHC रेफरल फॉलो-अप', en: 'Sunita: PHC referral follow-up' });
+  });
+});
+
+describe('demo reset link', () => {
+  beforeEach(() => mem.clear());
+  it('?reset=1 on any page resets this device; anything else leaves the data alone', () => {
+    resetDemoIfNewDay('2026-11-28');
+    mem.set('br.visits', JSON.stringify([{ id: 'v1' }]));
+    mem.set('br.lang', JSON.stringify('en'));
+    expect(resetDemoFromUrl(new URL('https://bolta-register.vercel.app/anm?reset=0'))).toBe(false);
+    expect(resetDemoFromUrl(new URL('https://bolta-register.vercel.app/'))).toBe(false);
+    expect(getVisits()).toHaveLength(1);
+    expect(resetDemoFromUrl(new URL('https://bolta-register.vercel.app/record?reset=1'))).toBe(true);
+    expect(getVisits()).toEqual([]);
+    expect(getBeneficiaries()).toHaveLength(6);
+    expect(mem.get('br.lang')).toBe(JSON.stringify('en')); // the language choice survives a reset
   });
 });
